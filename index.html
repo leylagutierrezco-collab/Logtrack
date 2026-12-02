@@ -393,8 +393,16 @@ const KEYS=['metricas','modulos','sistemas','pasos','reqs','pendientes','fases',
 const state={};let assets=null,canWrite=true,isAdmin=false,miId=null;
 function items(k){return state[k]||[]}
 const sendQ={};
+/* Los pasos del flujo se numeran 1..N: si se inserta o cambia un número, los demás se corren hacia abajo */
+function renumPasos(arr,old){
+  const prev=new Map(old.map(x=>[x.id,Number(x.orden)]));
+  return arr.map((x,i)=>({x,i,n:Number(x.orden)||0,ch:!prev.has(x.id)||prev.get(x.id)!==(Number(x.orden)||0)}))
+    .sort((a,b)=>a.n-b.n||(a.ch===b.ch?a.i-b.i:a.ch?-1:1))
+    .map((o,i)=>o.x.orden===i+1?o.x:{...o.x,orden:i+1});
+}
 function save(k,arr){
   if(!isAdmin){toast('Solo lectura: tu rol es consultor.');return}
+  if(k==='pasos')arr=renumPasos(arr,items(k));
   const old=items(k),om=new Map(old.map(x=>[x.id,x])),nm=new Map(arr.map(x=>[x.id,x]));
   state[k]=arr;renderAll();
   if(!sb){toast('Sin sesión: no se pudo guardar.');return}
@@ -848,6 +856,7 @@ async function start(session){
       rows=await loadAll();
     }
     fill(rows);setWrite(isAdmin);
+    if(isAdmin&&!items('pasos').slice().sort((a,b)=>a.orden-b.orden).every((x,i)=>Number(x.orden)===i+1))save('pasos',items('pasos'));
     rt=sb.channel('ws-items').on('postgres_changes',{event:'*',schema:'public',table:'ws_items'},p=>applyRow(p.eventType,p.new,p.old))
       .subscribe(async s=>{
         if(s==='SUBSCRIBED'){setWrite(isAdmin);setSync((isAdmin?'Conectado. ':'Modo consulta. ')+'Los cambios se ven al instante.');try{fill(await loadAll())}catch(e){}}
