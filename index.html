@@ -28,14 +28,23 @@
   --ok:#59c887; --ok-soft:#173526; --bad:#ec8a8a; --bad-soft:#3b1d1d; color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-body)}
 h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.15}
 h2{font-size:26px;margin-bottom:6px}
 h3{font-size:17px;margin-bottom:8px}
 p{margin:0 0 10px}
-.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
-nav{position:sticky;top:0;align-self:start;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:4px;overflow:auto}
+.app{min-height:100vh}
+nav{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);z-index:40;padding:22px 14px;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:4px;overflow:auto;transform:translateX(-102%);visibility:hidden;box-shadow:none}
+.app.nav-open nav{transform:none;visibility:visible;box-shadow:0 0 40px rgba(8,20,22,.35)}
+.navveil{position:fixed;inset:0;z-index:30;background:rgba(8,20,22,.45);opacity:0;pointer-events:none}
+.app.nav-open .navveil{opacity:1;pointer-events:auto}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px clamp(16px,4vw,44px);background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar b{font:700 18px var(--font-display)}
+.iconbtn{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:20px;line-height:1}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.iconbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .brand{padding:0 10px 14px}
 .brand b{font:700 22px var(--font-display);letter-spacing:.2px}
 .brand span{display:block;color:var(--muted);font-size:12px}
@@ -46,19 +55,19 @@ nav button .n{font:500 12px var(--font-mono);opacity:.75}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 nav .crit{color:var(--warn);font-weight:700}
 .sync{margin-top:auto;padding:10px;font-size:12px;color:var(--muted)}
-main{padding:30px clamp(16px,4vw,44px) 60px;max-width:1100px;width:100%}
+main{padding:26px clamp(16px,4vw,44px) 60px;max-width:1160px;width:100%;margin:0 auto}
 section[hidden]{display:none}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .lead{color:var(--muted);max-width:68ch;margin-bottom:18px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
 .grid{display:grid;gap:14px}
-.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .stat{position:relative}
-.stat b{display:block;font:700 28px var(--font-display);font-variant-numeric:tabular-nums}
+.stat b{display:block;font:700 28px var(--font-display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stat span{color:var(--muted);font-size:13px}
-.stat .acts{position:absolute;top:8px;right:8px}
+.stat .acts{display:flex;gap:6px;margin-top:10px}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
@@ -126,17 +135,14 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
 .foot{margin-top:28px;color:var(--muted);font-size:12px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13px;z-index:60}
 .toast[hidden]{display:none}
-.topbar{position:sticky;top:0;z-index:5;margin:-30px 0 14px;padding:10px 0;background:var(--bg)}
-.app.nav-off{grid-template-columns:minmax(0,1fr)}
-.app.nav-off nav{display:none}
 @media (max-width:860px){
-  .topbar{margin-top:-30px}
-  .app{grid-template-columns:1fr}
-  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:12px}
-  .brand{width:100%;padding-bottom:4px}
-  .sync{display:none}
-  .g2,.g3,.g4,.flow{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
   .tl .row{grid-template-columns:1fr}
+  h2{font-size:22px}
+}
+@media (max-width:520px){
+  th,td{padding:8px 9px}
+  .stat b{font-size:24px}
 }
 @media (prefers-reduced-motion:no-preference){.bar>i{transition:width .3s}}
 </style>
@@ -145,6 +151,7 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
 </head>
 <body>
 <div class="app" id="app">
+<div class="navveil" id="navVeil"></div>
 <nav aria-label="Secciones" id="nav">
   <div class="brand"><b>Logtrack</b><span>Espacio del proyecto · AJE Colombia</span></div>
   <button data-go="resumen" aria-current="true">Resumen</button>
@@ -159,8 +166,8 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <button data-go="documentos">Documentos <span class="n" id="n-docs"></span></button>
   <div class="sync"><div id="sync">Iniciando…</div><div id="pres" style="margin-top:2px"></div><div id="who" style="margin-top:2px;word-break:break-all"></div><button class="btn sm" id="btnOut" style="margin-top:8px" hidden>Cerrar sesión</button><div style="display:grid;gap:6px;margin-top:8px"><button class="btn sm" id="bkExp">Descargar respaldo</button><label class="btn sm" style="display:block;text-align:center">Cargar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div></div>
 </nav>
+<header class="topbar"><button class="iconbtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><b id="topTitle">Resumen</b></header>
 <main>
-<div class="topbar"><button class="btn sm" id="navToggle" aria-expanded="true" aria-controls="nav">☰ Ocultar menú</button></div>
 
 <section id="resumen">
   <div class="head"><h2>Proyecto Logtrack</h2></div>
@@ -328,6 +335,8 @@ function setWrite(v){canWrite=v;$('#app').classList.toggle('ro',!v)}
 function go(id){
   document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
   document.querySelectorAll('nav button[data-go]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===id)));
+  const cur=document.querySelector('nav button[data-go="'+id+'"]');const tt=document.getElementById('topTitle');if(tt&&cur)tt.textContent=cur.childNodes[0].textContent.trim();
+  if(typeof setNav==='function'&&document.getElementById('app').classList.contains('nav-open'))setNav(false,true);
   try{history.replaceState(null,'','#'+id)}catch(e){}
   window.scrollTo(0,0);
 }
@@ -635,14 +644,21 @@ $('#bkImp').addEventListener('change',e=>{
   sb.auth.getSession().then(({data})=>{if(!data.session)showLogin()});
 })();
 
-/* menú lateral: mostrar u ocultar, recordando la elección */
-(function(){
-  const app=$('#app'),btn=$('#navToggle');
-  function set(off){app.classList.toggle('nav-off',off);btn.textContent=off?'☰ Mostrar menú':'☰ Ocultar menú';btn.setAttribute('aria-expanded',String(!off));try{localStorage.setItem('logtrack.nav',off?'off':'on')}catch(e){}}
-  let off=false;try{off=localStorage.getItem('logtrack.nav')==='off'}catch(e){}
-  set(off);
-  btn.addEventListener('click',()=>set(!app.classList.contains('nav-off')));
-})();
+/* menú lateral como panel encima del contenido: se cierra al tocar fuera, con Esc o al elegir una sección */
+const appEl=$('#app'),navEl=$('#nav'),navBtn=$('#navToggle');
+function setNav(open,keepFocus){
+  const had=navEl.contains(document.activeElement);
+  appEl.classList.toggle('nav-open',open);
+  navBtn.setAttribute('aria-expanded',String(open));
+  navBtn.setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');
+  navEl.inert=!open;
+  if(open){const c=navEl.querySelector('button[aria-current="true"]')||navEl.querySelector('button');if(c)c.focus()}
+  else if(had&&!keepFocus)navBtn.focus();
+}
+setNav(false,true);
+navBtn.addEventListener('click',()=>setNav(!appEl.classList.contains('nav-open')));
+$('#navVeil').addEventListener('click',()=>setNav(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&appEl.classList.contains('nav-open')&&$('#veil').hidden)setNav(false)});
 const h=(location.hash||'').slice(1);
 if(h&&document.getElementById(h)&&document.querySelector('nav button[data-go="'+h+'"]'))go(h);
 window.addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(x&&document.getElementById(x)&&document.querySelector('nav button[data-go="'+x+'"]'))go(x)});
