@@ -164,9 +164,10 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <button data-go="cronograma">Cronograma</button>
   <button data-go="bitacora">Bitácora <span class="n" id="n-notas"></span></button>
   <button data-go="documentos">Documentos <span class="n" id="n-docs"></span></button>
-  <div class="sync"><div id="sync">Iniciando…</div><div id="pres" style="margin-top:2px"></div><div id="who" style="margin-top:2px;word-break:break-all"></div><button class="btn sm" id="btnOut" style="margin-top:8px" hidden>Cerrar sesión</button><div style="display:grid;gap:6px;margin-top:8px"><button class="btn sm" id="bkExp">Descargar respaldo</button><label class="btn sm" style="display:block;text-align:center">Cargar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div></div>
+  <button data-go="usuarios" id="navUsuarios" hidden>Usuarios y roles</button>
+  <div class="sync"><div id="sync">Iniciando…</div><div id="pres" style="margin-top:2px"></div><div id="who" style="margin-top:2px;word-break:break-all"></div><button class="btn sm" id="btnOut" style="margin-top:8px" hidden>Cerrar sesión</button><div style="display:grid;gap:6px;margin-top:8px"><button class="btn sm" id="bkExp">Descargar respaldo</button><label class="btn sm write-only" style="display:block;text-align:center">Cargar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div></div>
 </nav>
-<header class="topbar"><button class="iconbtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><b id="topTitle">Resumen</b></header>
+<header class="topbar"><button class="iconbtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><b id="topTitle">Resumen</b><span class="pill" id="rolBadge" hidden style="margin-left:auto"></span></header>
 <main>
 
 <section id="resumen">
@@ -295,6 +296,11 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <p class="foot" id="upMsg"></p>
 </section>
 
+<section id="usuarios" hidden>
+  <div class="head"><h2>Usuarios y roles</h2><button class="btn" id="usrRefresh">Actualizar</button></div>
+  <p class="lead">El administrador puede ver y editar todo. El consultor solo consulta: ve toda la información y usa el simulador, pero no puede agregar, editar ni borrar. Los usuarios nuevos se crean en Supabase (Authentication, Users) y entran como consultor.</p>
+  <div id="usr-t"></div>
+</section>
 </main>
 </div>
 
@@ -313,10 +319,11 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;
 
 /* ---------- estado y base de datos ---------- */
 const KEYS=['metricas','modulos','sistemas','pasos','reqs','pendientes','fases','notas','docs','factura'];
-const state={};let assets=null,canWrite=true;
+const state={};let assets=null,canWrite=true,isAdmin=false,miId=null;
 function items(k){return state[k]||[]}
 const sendQ={};
 function save(k,arr){
+  if(!isAdmin){toast('Solo lectura: tu rol es consultor.');return}
   const old=items(k),om=new Map(old.map(x=>[x.id,x])),nm=new Map(arr.map(x=>[x.id,x]));
   state[k]=arr;renderAll();
   if(!sb){toast('Sin sesión: no se pudo guardar.');return}
@@ -333,6 +340,7 @@ function setWrite(v){canWrite=v;$('#app').classList.toggle('ro',!v)}
 
 /* ---------- navegación ---------- */
 function go(id){
+  if(id==='usuarios'){if(typeof isAdmin==='undefined'||!isAdmin)return;loadUsers()}
   document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
   document.querySelectorAll('nav button[data-go]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===id)));
   const cur=document.querySelector('nav button[data-go="'+id+'"]');const tt=document.getElementById('topTitle');if(tt&&cur)tt.textContent=cur.childNodes[0].textContent.trim();
@@ -569,6 +577,20 @@ document.addEventListener('click',async e=>{
   if(error||!data){if(w)w.close();toast('No se pudo abrir el archivo.');return}
   if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl;
 });
+async function loadUsers(){
+  const {data,error}=await sb.from('perfiles').select('user_id,email,rol').order('email');
+  if(error){toast('No se pudo cargar la lista de usuarios.');return}
+  $('#usr-t').innerHTML=!data.length?'<div class="empty card">Sin usuarios.</div>':`<div class="tablewrap"><table><thead><tr><th>Correo</th><th>Rol</th></tr></thead><tbody>${data.map(u=>`<tr><td>${esc(u.email||u.user_id)}${u.user_id===miId?' <span class="pill">tú</span>':''}</td><td><select data-uid="${esc(u.user_id)}" aria-label="Rol de ${esc(u.email||'')}"><option value="administrador" ${u.rol==='administrador'?'selected':''}>Administrador</option><option value="consultor" ${u.rol==='consultor'?'selected':''}>Consultor</option></select></td></tr>`).join('')}</tbody></table></div>`;
+}
+$('#usr-t').addEventListener('change',async e=>{
+  const sel=e.target.closest('[data-uid]');if(!sel||!isAdmin)return;
+  const uid=sel.dataset.uid,rol=sel.value;
+  if(uid===miId&&rol!=='administrador'){toast('No puedes quitarte tu propio rol de administrador.');loadUsers();return}
+  const {error}=await sb.from('perfiles').update({rol}).eq('user_id',uid);
+  if(error)toast('No se pudo cambiar el rol: '+error.message);else toast('Rol actualizado.');
+  loadUsers();
+});
+$('#usrRefresh').addEventListener('click',loadUsers);
 function showLogin(msg){$('#login').hidden=false;$('#loginMsg').textContent=msg||'';$('#btnOut').hidden=true;setWrite(false)}
 function applyRow(ev,row,oldRow){
   if(ev==='DELETE'){const k=oldRow.k,id=oldRow.id;state[k]=items(k).filter(x=>x.id!==id);renderAll();return}
@@ -588,17 +610,23 @@ async function start(session){
   $('#login').hidden=true;$('#who').textContent=session.user.email;$('#btnOut').hidden=false;
   setSync('Conectando…');
   try{
+    miId=session.user.id;
+    const pr=await sb.from('perfiles').select('rol').eq('user_id',miId).maybeSingle();
+    isAdmin=!!(pr.data&&pr.data.rol==='administrador');
+    $('#who').textContent=session.user.email;
+    const rb=$('#rolBadge');rb.hidden=false;rb.textContent=isAdmin?'Administrador':'Consultor';rb.className='pill '+(isAdmin?'ok':'warn');
+    $('#navUsuarios').hidden=!isAdmin;
     let rows=await loadAll();
-    if(!rows.length){
+    if(!rows.length&&isAdmin){
       const seedRows=[];KEYS.forEach(k=>(SEED[k]||[]).forEach(x=>seedRows.push({k,id:x.id,data:x})));
       const {error}=await sb.from('ws_items').upsert(seedRows,{onConflict:'k,id',ignoreDuplicates:true});
       if(error)throw error;
       rows=await loadAll();
     }
-    fill(rows);setWrite(true);
+    fill(rows);setWrite(isAdmin);
     rt=sb.channel('ws-items').on('postgres_changes',{event:'*',schema:'public',table:'ws_items'},p=>applyRow(p.eventType,p.new,p.old))
       .subscribe(async s=>{
-        if(s==='SUBSCRIBED'){setWrite(true);setSync('Conectado. Los cambios se ven al instante.');try{fill(await loadAll())}catch(e){}}
+        if(s==='SUBSCRIBED'){setWrite(isAdmin);setSync((isAdmin?'Conectado. ':'Modo consulta. ')+'Los cambios se ven al instante.');try{fill(await loadAll())}catch(e){}}
         else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){setSync('Sin conexión en tiempo real. Reintentando…')}
       });
     pc=sb.channel('presencia',{config:{presence:{key:session.user.id}}});
@@ -613,7 +641,7 @@ async function start(session){
 async function stop(){
   startedFor=null;
   try{if(rt)await sb.removeChannel(rt);if(pc)await sb.removeChannel(pc)}catch(e){}
-  rt=pc=null;KEYS.forEach(k=>state[k]=[]);renderAll();$('#who').textContent='';$('#pres').textContent='';setSync('Sesión cerrada');
+  isAdmin=false;miId=null;$('#navUsuarios').hidden=true;$('#rolBadge').hidden=true;rt=pc=null;KEYS.forEach(k=>state[k]=[]);renderAll();$('#who').textContent='';$('#pres').textContent='';setSync('Sesión cerrada');
   showLogin();
 }
 $('#loginForm').addEventListener('submit',async e=>{
