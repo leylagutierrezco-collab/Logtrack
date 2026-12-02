@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logtrack Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: barra lateral fija + panel de trabajo. Paleta: tinta azul verdosa, ámbar para lo crítico. */
+:root{
+  --bg:#f4f6f5; --surface:#ffffff; --ink:#14282b; --muted:#5b6f72; --line:#d6dedc;
+  --accent:#0f6b6e; --accent-ink:#ffffff; --accent-soft:#dcefee; --warn:#b4540a; --warn-soft:#fbe9d6;
+  --ok:#1f7a45; --ok-soft:#dff2e6; --bad:#a32a2a; --bad-soft:#f7dede;
+  --font-display:"Archivo",system-ui,sans-serif; --font-body:"IBM Plex Sans",system-ui,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1819; --surface:#152325; --ink:#e3eeee; --muted:#93a8aa; --line:#27393b;
+    --accent:#4cc0c3; --accent-ink:#06181a; --accent-soft:#17383a; --warn:#f0a35e; --warn-soft:#3a2a17;
+    --ok:#59c887; --ok-soft:#173526; --bad:#ec8a8a; --bad-soft:#3b1d1d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1819; --surface:#152325; --ink:#e3eeee; --muted:#93a8aa; --line:#27393b;
+  --accent:#4cc0c3; --accent-ink:#06181a; --accent-soft:#17383a; --warn:#f0a35e; --warn-soft:#3a2a17;
+  --ok:#59c887; --ok-soft:#173526; --bad:#ec8a8a; --bad-soft:#3b1d1d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-body)}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.15}
+h2{font-size:26px;margin-bottom:6px}
+h3{font-size:17px;margin-bottom:8px}
+p{margin:0 0 10px}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+nav{position:sticky;top:0;align-self:start;height:100vh;padding:22px 14px;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:4px;overflow:auto}
+.brand{padding:0 10px 14px}
+.brand b{font:700 22px var(--font-display);letter-spacing:.2px}
+.brand span{display:block;color:var(--muted);font-size:12px}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;gap:8px}
+nav button:hover{background:var(--accent-soft);color:var(--ink)}
+nav button[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
+nav button .n{font:500 12px var(--font-mono);opacity:.75}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav .crit{color:var(--warn);font-weight:700}
+.sync{margin-top:auto;padding:10px;font-size:12px;color:var(--muted)}
+main{padding:30px clamp(16px,4vw,44px) 60px;max-width:1100px;width:100%}
+section[hidden]{display:none}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.lead{color:var(--muted);max-width:68ch;margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{position:relative}
+.stat b{display:block;font:700 28px var(--font-display);font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:13px}
+.stat .acts{position:absolute;top:8px;right:8px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
+td.acts{white-space:nowrap;text-align:right}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.callout{border-left:4px solid var(--warn);background:var(--warn-soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout.info{border-color:var(--accent);background:var(--accent-soft)}
+.callout b{display:block;margin-bottom:2px}
+.btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--line);font-weight:600;background:var(--surface);font-size:14px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{color:var(--accent-ink);filter:brightness(1.1)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn.danger{color:var(--bad)}
+.btn.danger.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.ro .write-only{display:none!important}
+/* flujo */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:6px}
+.step{all:unset;cursor:pointer;display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.step:hover{border-color:var(--accent)}
+.step[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:var(--accent-soft)}
+.step i{font:600 13px var(--font-mono);font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
+.step.crit i{background:var(--warn);color:#fff}
+.step small{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chip{font:500 12px var(--font-mono);padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+/* simulador */
+.ctrl{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0;align-items:center}
+.ctrl label{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+input[type=number].sim{width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 14px var(--font-mono);text-align:right}
+input.sim.err{border-color:var(--bad);background:var(--bad-soft)}
+select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 13px var(--font-body)}
+.log{font:13px/1.6 var(--font-mono);margin:0;padding:0;list-style:none}
+.log li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.log li:last-child{border:0}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+/* cronograma */
+.tl{display:grid;gap:10px}
+.tl .row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:12px;align-items:center}
+.tl .track{position:relative;height:26px;background:var(--line);border-radius:6px}
+.tl .seg{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font:600 11px/26px var(--font-mono);padding:0 8px;white-space:nowrap;overflow:hidden}
+/* bitácora */
+.note{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.note .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note .top time{font:500 12px var(--font-mono);color:var(--muted)}
+.note p{white-space:pre-wrap;margin:0}
+.stack{display:grid;gap:10px}
+/* formulario */
+.veil{position:fixed;inset:0;background:rgba(8,20,22,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.veil[hidden]{display:none}
+.modal{background:var(--surface);color:var(--ink);border-radius:14px;border:1px solid var(--line);width:min(560px,100%);max-height:92vh;overflow:auto;padding:20px}
+.modal label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+.modal input,.modal textarea,.modal select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 14px var(--font-body)}
+.modal textarea{min-height:84px;resize:vertical}
+.modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.foot{margin-top:28px;color:var(--muted);font-size:12px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13px;z-index:60}
+.toast[hidden]{display:none}
+.topbar{position:sticky;top:0;z-index:5;margin:-30px 0 14px;padding:10px 0;background:var(--bg)}
+.app.nav-off{grid-template-columns:minmax(0,1fr)}
+.app.nav-off nav{display:none}
+@media (max-width:860px){
+  .topbar{margin-top:-30px}
+  .app{grid-template-columns:1fr}
+  nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:12px}
+  .brand{width:100%;padding-bottom:4px}
+  .sync{display:none}
+  .g2,.g3,.g4,.flow{grid-template-columns:1fr}
+  .tl .row{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){.bar>i{transition:width .3s}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+<nav aria-label="Secciones" id="nav">
+  <div class="brand"><b>Logtrack</b><span>Espacio del proyecto · AJE Colombia</span></div>
+  <button data-go="resumen" aria-current="true">Resumen</button>
+  <button data-go="sistemas">Sistemas <span class="n" id="n-sistemas"></span></button>
+  <button data-go="flujo">Flujo <span class="n" id="n-pasos"></span></button>
+  <button data-go="devoluciones">Devoluciones <span class="crit">●</span></button>
+  <button data-go="recaudo">Recaudo</button>
+  <button data-go="requerimientos">Requerimientos SIESA <span class="n" id="n-reqs"></span></button>
+  <button data-go="pendientes">Pendientes <span class="n" id="n-pendientes"></span></button>
+  <button data-go="cronograma">Cronograma</button>
+  <button data-go="bitacora">Bitácora <span class="n" id="n-notas"></span></button>
+  <button data-go="documentos">Documentos <span class="n" id="n-docs"></span></button>
+  <div class="sync"><div id="sync">Iniciando…</div><div id="pres" style="margin-top:2px"></div><div id="who" style="margin-top:2px;word-break:break-all"></div><button class="btn sm" id="btnOut" style="margin-top:8px" hidden>Cerrar sesión</button><div style="display:grid;gap:6px;margin-top:8px"><button class="btn sm" id="bkExp">Descargar respaldo</button><label class="btn sm" style="display:block;text-align:center">Cargar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div></div>
+</nav>
+<main>
+<div class="topbar"><button class="btn sm" id="navToggle" aria-expanded="true" aria-controls="nav">☰ Ocultar menú</button></div>
+
+<section id="resumen">
+  <div class="head"><h2>Proyecto Logtrack</h2></div>
+  <p class="lead">Logtrack factura el flete de las entregas de AJE Colombia. El precio al cliente no cambia: se divide entre el producto (SIESA AJE) y el transporte (SIESA Logtrack). Cada despacho genera su manifiesto electrónico ante el RNDC.</p>
+  <div class="head"><h3>Dimensionamiento</h3><button class="btn sm write-only" data-add="metricas">+ Agregar dato</button></div>
+  <div class="grid g4" id="metricas"></div>
+  <div class="head" style="margin-top:22px"><h3>Módulos de SIESA Logtrack</h3><button class="btn sm write-only" data-add="modulos">+ Agregar módulo</button></div>
+  <div id="modulos"></div>
+  <div class="callout info"><b>Qué se espera de SIESA</b>Revisar el documento técnico, confirmar por escrito cada requerimiento, indicar tiempos de entrega y señalar lo que no sea viable.</div>
+  <p class="foot">Base: documento técnico v1.0 del 26 de noviembre de 2026, preparado por Sandra Vanegas. Todo lo de esta página se puede editar y se guarda al instante.</p>
+</section>
+
+<section id="sistemas" hidden>
+  <div class="head"><h2>Sistemas que intervienen</h2><button class="btn primary write-only" data-add="sistemas">+ Agregar sistema</button></div>
+  <p class="lead">Cada sistema con su rol y su responsable. Filtra por responsable para ver quién debe confirmar qué.</p>
+  <div class="ctrl"><label>Responsable <select id="selResp"></select></label></div>
+  <div id="sistemas-t"></div>
+</section>
+
+<section id="flujo" hidden>
+  <div class="head"><h2>Flujo de punta a punta</h2><button class="btn primary write-only" data-add="pasos">+ Agregar paso</button></div>
+  <p class="lead">Selecciona un paso para ver qué ocurre, qué sistema lo ejecuta y de qué depende. El orden sale del número de cada paso.</p>
+  <div class="flow">
+    <div class="steps" id="steps"></div>
+    <div class="card" id="stepDetail" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="devoluciones" hidden>
+  <h2>Modelo de devoluciones</h2>
+  <p class="lead">La nota crédito de SIESA AJE es la única fuente de una devolución. Al quedar aprobada, una tarea programada genera la nota crédito del flete en SIESA Logtrack, por factura y por ítem. Prueba las reglas con una factura de ejemplo que puedes cambiar.</p>
+  <div class="callout"><b>Valores ilustrativos</b>Los SKU y valores de la factura son de ejemplo para la demo. No son tarifas reales.</div>
+  <div class="card">
+    <div class="ctrl">
+      <label><input type="checkbox" id="cModelo" checked> Cliente del modelo Logtrack</label>
+      <label><input type="checkbox" id="cAprob" checked> Nota crédito AJE aprobada</label>
+      <label><input type="checkbox" id="cFalla"> Falla técnica (DIAN rechaza o integración caída)</label>
+    </div>
+    <div class="head"><b>Factura de ejemplo</b><button class="btn sm write-only" data-add="factura">+ Agregar ítem</button></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>SKU</th><th class="num">Pacas facturadas</th><th class="num">Producto / paca</th><th class="num">Flete / paca</th><th class="num">Pacas devueltas</th><th class="write-only"></th></tr></thead>
+      <tbody id="tbInv"></tbody>
+    </table></div>
+    <p id="invMsg" class="foot"></p>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Nota crédito SIESA AJE <span class="pill">producto</span></h3><div id="ncAje"></div></div>
+    <div class="card"><h3>Nota crédito SIESA Logtrack <span class="pill warn">flete</span></h3><div id="ncLog"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Qué hace la tarea programada</h3><ul class="log" id="logTask"></ul></div>
+  <h3 style="margin-top:22px">Reglas de la tarea programada</h3>
+  <div class="grid g2">
+    <div class="card"><b>1. Disparador</b><p>Solo toma notas crédito de SIESA AJE en estado aprobado.</p></div>
+    <div class="card"><b>2. Momento</b><p>Al aprobarse o en ciclos cortos. No puede ser nocturna.</p></div>
+    <div class="card"><b>3. Validaciones</b><p>No las repite: SIESA AJE ya valida factura, ítems y cantidad.</p></div>
+    <div class="card"><b>4. Cruce</b><p>Factura AJE, luego Factura_Logtrack_Ref, luego la línea por SKU de AJE.</p></div>
+    <div class="card"><b>5. Valor</b><p>Cantidad devuelta × valor de transporte facturado en su momento, ajustado por unidades por paca.</p></div>
+    <div class="card"><b>6. Fuera del modelo</b><p>Sin factura relacionada o sin flete en el ítem: se ignora, no es un error.</p></div>
+    <div class="card"><b>7. Fallas técnicas</b><p>Reintenta sola. Si persiste, alerta a TI.</p></div>
+    <div class="card"><b>8. Trazabilidad</b><p>La NC de Logtrack referencia la NC de AJE, y esta queda marcada como procesada.</p></div>
+  </div>
+</section>
+
+<section id="recaudo" hidden>
+  <h2>Liquidación y recaudo</h2>
+  <div class="callout"><b>Punto abierto: cuánto consigna el transportador a cada compañía</b>El transportador recauda el total del documento de entrega, que mezcla producto (AJE) y flete (Logtrack). Las devoluciones en ruta cambian el valor de cada compañía, y no todos los Cedis tienen banco.</div>
+  <h3>Neto a consignar con la factura de la pestaña Devoluciones</h3>
+  <div class="grid g3" id="netos"></div>
+  <p class="foot">Usa la misma factura y las mismas devoluciones del simulador. Es lo que la opción A mostraría en la APK.</p>
+  <h3 style="margin-top:22px">Opciones en evaluación</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Opción</th><th>Cómo funciona</th><th>Qué requiere de SIESA</th></tr></thead>
+    <tbody>
+      <tr><td><b>A. Valores en la APK</b><br><span class="pill ok">Preferida</span></td><td>La APK muestra el neto por compañía y por factura, con la referencia de consignación de cada una.</td><td>Enviar a Efletexia el valor de AJE y de Logtrack por factura y recibir las devoluciones para recalcular. Integración nueva, no incluida hoy.</td></tr>
+      <tr><td><b>B. Una sola consignación</b></td><td>El transportador consigna el total con la referencia de ruta. Al liquidar, SIESA calcula el reparto y FLIC lo aplica.</td><td>Calcular el saldo neto por factura de cada compañía para FLIC.</td></tr>
+      <tr><td><b>C. Planilla del liquidador</b></td><td>El liquidador entrega un comprobante con los dos valores antes de consignar.</td><td>Un reporte que lea las dos compañías. No sirve si ya consignó en ruta.</td></tr>
+    </tbody></table></div>
+  <h3 style="margin-top:22px">Reglas que aplican con cualquier opción</h3>
+  <ul>
+    <li><b>Recaudo por aplicar:</b> mientras no se liquide, el dinero queda pendiente por aplicar en FLIC.</li>
+    <li><b>Traslado:</b> Tesorería traslada o concilia solo lo ya aplicado.</li>
+    <li><b>Contable:</b> en Logtrack el flete es ingreso propio y el recaudo para terceros va a cuentas de pasivo.</li>
+    <li><b>Controles:</b> reporte diario de consignaciones con más de un día sin aplicar y regla de cierre de mes.</li>
+  </ul>
+</section>
+
+<section id="requerimientos" hidden>
+  <div class="head"><h2>Requerimientos para SIESA</h2><button class="btn primary write-only" data-add="reqs">+ Agregar requerimiento</button></div>
+  <p class="lead">SIESA debe confirmar cada punto por escrito, con fecha y dependencias. Registra aquí el estado, la fecha comprometida y lo que responda.</p>
+  <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b id="reqTxt"></b><span class="foot" style="margin:0" id="reqSub"></span></div><div class="bar" style="margin-top:8px"><i id="reqBar" style="width:0"></i></div></div>
+  <div id="reqs-t"></div>
+</section>
+
+<section id="pendientes" hidden>
+  <div class="head"><h2>Pendientes con SIESA</h2><button class="btn primary write-only" data-add="pendientes">+ Agregar pendiente</button></div>
+  <div id="pendientes-t"></div>
+  <h3 style="margin-top:22px">Escenarios de venta en facturación</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Escenario</th><th>SIESA AJE (producto)</th><th>SIESA Logtrack (flete)</th></tr></thead>
+    <tbody>
+      <tr><td>Sin descuento</td><td>Precio unitario menos transporte, por la cantidad</td><td>Transporte unitario por la cantidad</td></tr>
+      <tr><td>Con descuento</td><td>El descuento afecta solo la parte de AJE</td><td>No cambia</td></tr>
+      <tr><td>Bonificación de producto completo</td><td><span class="pill warn">Por definir</span></td><td><span class="pill warn">Por definir si se cobra flete</span></td></tr>
+      <tr><td>Bonificación por unidades</td><td>El flete del obsequio llega en negativo y se prorratea por peso en el pedido</td><td>Se cobra el flete completo</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="cronograma" hidden>
+  <div class="head"><h2>Cronograma de referencia</h2><button class="btn primary write-only" data-add="fases">+ Agregar fase</button></div>
+  <p class="lead">Propuesta de AJE. Se cierra solo cuando SIESA y los demás proveedores confirmen por escrito sus tiempos y su plan de trabajo.</p>
+  <div class="card"><div class="tl" id="tl"></div><p class="foot" id="tlScale"></p></div>
+</section>
+
+<section id="bitacora" hidden>
+  <div class="head"><h2>Bitácora</h2><button class="btn primary write-only" data-add="notas">+ Agregar nota</button></div>
+  <p class="lead">Decisiones, reuniones, riesgos y preguntas del proyecto, con fecha.</p>
+  <div class="ctrl"><label>Tipo <select id="selTipo"></select></label></div>
+  <div class="stack" id="notas-l"></div>
+</section>
+
+<section id="documentos" hidden>
+  <div class="head"><h2>Documentos</h2><label class="btn primary write-only" id="upLabel" style="display:inline-block">+ Subir archivo<input type="file" id="upFile" hidden></label></div>
+  <p class="lead">Guarda aquí el documento técnico, las respuestas de SIESA, actas, diagramas y lo que necesites tener junto al proyecto.</p>
+  <div id="docs-t"></div>
+  <p class="foot" id="upMsg"></p>
+</section>
+
+</main>
+</div>
+
+<div class="veil" id="veil" hidden><form class="modal" id="form" novalidate><h3 id="fTitle"></h3><div id="fBody"></div><div class="row"><button type="button" class="btn" id="fCancel">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form></div>
+<div class="veil" id="login" hidden><form class="modal" id="loginForm" novalidate><h3>Logtrack · Ingresar</h3><p class="foot" style="margin:4px 0 0" id="loginMsg"></p><label for="lgEmail">Correo</label><input id="lgEmail" type="email" autocomplete="username"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password"><div class="row"><button type="submit" class="btn primary" id="lgBtn">Ingresar</button></div></form></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cop=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
+const fmtF=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- estado y base de datos ---------- */
+const KEYS=['metricas','modulos','sistemas','pasos','reqs','pendientes','fases','notas','docs','factura'];
+const state={};let assets=null,canWrite=true;
+function items(k){return state[k]||[]}
+const sendQ={};
+function save(k,arr){
+  const old=items(k),om=new Map(old.map(x=>[x.id,x])),nm=new Map(arr.map(x=>[x.id,x]));
+  state[k]=arr;renderAll();
+  if(!sb){toast('Sin sesión: no se pudo guardar.');return}
+  const up=arr.filter(x=>{const o=om.get(x.id);return !o||JSON.stringify(o)!==JSON.stringify(x)}).map(x=>({k,id:x.id,data:x}));
+  const del=old.filter(x=>!nm.has(x.id)).map(x=>x.id);
+  const run=async()=>{
+    if(up.length){const {error}=await sb.from('ws_items').upsert(up,{onConflict:'k,id'});if(error)throw error}
+    if(del.length){const {error}=await sb.from('ws_items').delete().eq('k',k).in('id',del);if(error)throw error}
+  };
+  sendQ[k]=(sendQ[k]||Promise.resolve()).then(run).catch(e=>toast('No se guardó un cambio: '+(e&&e.message||'revisa la conexión')));
+}
+function setSync(t){$('#sync').textContent=t}
+function setWrite(v){canWrite=v;$('#app').classList.toggle('ro',!v)}
+
+/* ---------- navegación ---------- */
+function go(id){
+  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
+  document.querySelectorAll('nav button[data-go]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===id)));
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+/* ---------- definición de campos ---------- */
+const EST_REQ=['Pendiente','En revisión','Confirmado','No viable'];
+const CFG={
+ metricas:{n:'dato',f:[{k:'valor',l:'Valor',req:1},{k:'etiqueta',l:'Descripción',req:1}]},
+ modulos:{n:'módulo',f:[{k:'modulo',l:'Módulo',req:1},{k:'estado',l:'Estado',t:'sel',o:['Requerido','Excluido','Opcional']},{k:'uso',l:'Uso',t:'area'}]},
+ sistemas:{n:'sistema',f:[{k:'sistema',l:'Sistema',req:1},{k:'rol',l:'Rol en Logtrack',t:'area'},{k:'resp',l:'Responsable'}]},
+ pasos:{n:'paso',f:[{k:'orden',l:'Número de paso',t:'num',req:1},{k:'nombre',l:'Nombre',req:1},{k:'sistema',l:'Sistemas que lo ejecutan'},{k:'detalle',l:'Qué ocurre',t:'area'},{k:'depende',l:'Depende de'},{k:'critico',l:'Pertenece al modelo de devoluciones',t:'sel',o:['No','Sí']}]},
+ reqs:{n:'requerimiento',f:[{k:'texto',l:'Requerimiento',t:'area',req:1},{k:'compania',l:'Compañía',t:'sel',o:['AJE','Logtrack','AJE y Logtrack']},{k:'estado',l:'Estado',t:'sel',o:EST_REQ},{k:'fecha',l:'Fecha comprometida por SIESA',t:'date'},{k:'coment',l:'Respuesta o comentario de SIESA',t:'area'}]},
+ pendientes:{n:'pendiente',f:[{k:'texto',l:'Pendiente',t:'area',req:1},{k:'resp',l:'Responsable AJE'},{k:'siesa',l:'Qué se necesita de SIESA'},{k:'estado',l:'Estado',t:'sel',o:['Abierto','En curso','Resuelto']}]},
+ fases:{n:'fase',f:[{k:'nombre',l:'Fase',req:1},{k:'inicio',l:'Inicio',t:'date',req:1},{k:'fin',l:'Fin',t:'date',req:1},{k:'siesa',l:'Qué se espera de SIESA',t:'area'}]},
+ notas:{n:'nota',f:[{k:'fecha',l:'Fecha',t:'date',req:1},{k:'tipo',l:'Tipo',t:'sel',o:['Nota','Decisión','Reunión','Riesgo','Pregunta']},{k:'titulo',l:'Título',req:1},{k:'detalle',l:'Detalle',t:'area'}]},
+ factura:{n:'ítem',f:[{k:'sku',l:'SKU',req:1},{k:'pacas',l:'Pacas facturadas',t:'num',req:1},{k:'prod',l:'Valor del producto por paca',t:'num',req:1},{k:'flete',l:'Flete por paca (0 si no lleva flete)',t:'num',req:1}]}
+};
+let editing=null;
+function openForm(k,id){
+  const c=CFG[k];const it=id?items(k).find(x=>x.id===id):null;
+  editing={k,id};
+  $('#fTitle').textContent=(it?'Editar ':'Agregar ')+c.n;
+  $('#fBody').innerHTML=c.f.map(f=>{
+    let v=it?it[f.k]:(f.t==='date'&&f.k==='fecha'?hoy():(f.t==='sel'?f.o[0]:''));
+    if(v==null)v='';
+    const id='f_'+f.k;
+    const lab=`<label for="${id}">${esc(f.l)}${f.req?' *':''}</label>`;
+    if(f.t==='area')return lab+`<textarea id="${id}">${esc(v)}</textarea>`;
+    if(f.t==='sel')return lab+`<select id="${id}">${f.o.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    if(f.t==='num')return lab+`<input id="${id}" type="number" step="any" value="${esc(v)}">`;
+    if(f.t==='date')return lab+`<input id="${id}" type="date" value="${esc(v)}">`;
+    return lab+`<input id="${id}" type="text" value="${esc(v)}">`;
+  }).join('');
+  $('#veil').hidden=false;
+  const first=$('#fBody input,#fBody textarea,#fBody select');if(first)first.focus();
+}
+function closeForm(){$('#veil').hidden=true;editing=null}
+$('#fCancel').addEventListener('click',closeForm);
+$('#veil').addEventListener('mousedown',e=>{if(e.target.id==='veil')closeForm()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#veil').hidden)closeForm()});
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();if(!editing)return;
+  const {k,id}=editing;const c=CFG[k];const o={};
+  for(const f of c.f){
+    let v=$('#f_'+f.k).value.trim();
+    if(f.req&&v===''){toast('Falta completar: '+f.l);$('#f_'+f.k).focus();return}
+    if(f.t==='num')v=v===''?0:Number(v);
+    o[f.k]=v;
+  }
+  const arr=items(k).slice();
+  if(id){const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]={...arr[i],...o}}
+  else arr.push({id:uid(),...o});
+  closeForm();save(k,arr);
+});
+let armed=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-add],[data-edit],[data-del]');
+  if(!b){armed=null;return}
+  if(!canWrite){toast('Solo lectura: no tienes permiso para editar.');return}
+  if(b.dataset.add)return openForm(b.dataset.add);
+  if(b.dataset.edit){const[k,id]=b.dataset.edit.split(':');return openForm(k,id)}
+  if(b.dataset.del){
+    const key=b.dataset.del;
+    if(armed!==key){armed=key;document.querySelectorAll('[data-del]').forEach(x=>{x.classList.toggle('armed',x.dataset.del===key);x.textContent=x.dataset.del===key?'¿Borrar?':'Borrar'});return}
+    armed=null;const[k,id]=key.split(':');
+    if(k==='docs'){const d=items('docs').find(x=>x.id===id);if(d&&assets&&d.asset)assets.delete(d.asset).catch(()=>{})}
+    save(k,items(k).filter(x=>x.id!==id));
+  }
+});
+const act=(k,id)=>`<td class="acts write-only"><button class="btn sm" data-edit="${k}:${id}">Editar</button> <button class="btn sm danger" data-del="${k}:${id}">Borrar</button></td>`;
+function table(heads,rows,k){
+  if(!rows.length)return `<div class="empty card">Todavía no hay registros. Usa el botón de agregar.</div>`;
+  return `<div class="tablewrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}<th class="write-only"></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+const estPill=e=>`<span class="pill ${e==='Confirmado'||e==='Resuelto'||e==='Requerido'?'ok':e==='No viable'||e==='Excluido'?'bad':e==='En revisión'||e==='En curso'?'warn':''}">${esc(e)}</span>`;
+
+/* ---------- render por sección ---------- */
+function rMetricas(){
+  const a=items('metricas');
+  $('#metricas').innerHTML=a.length?a.map(m=>`<div class="card stat"><b>${esc(m.valor)}</b><span>${esc(m.etiqueta)}</span><span class="acts write-only"><button class="btn sm" data-edit="metricas:${m.id}" aria-label="Editar">✎</button> <button class="btn sm danger" data-del="metricas:${m.id}">Borrar</button></span></div>`).join(''):'<div class="empty card" style="grid-column:1/-1">Sin datos de dimensionamiento.</div>';
+}
+function rModulos(){
+  $('#modulos').innerHTML=table(['Módulo','Estado','Uso'],items('modulos').map(m=>`<tr><td><b>${esc(m.modulo)}</b></td><td>${estPill(m.estado)}</td><td>${esc(m.uso)}</td>${act('modulos',m.id)}</tr>`),'modulos');
+}
+function rSistemas(){
+  const resps=[...new Set(items('sistemas').map(s=>s.resp).filter(Boolean))];
+  const sel=$('#selResp');const cur=sel.value;
+  sel.innerHTML='<option value="">Todos</option>'+resps.map(r=>`<option ${r===cur?'selected':''}>${esc(r)}</option>`).join('');
+  const f=sel.value;
+  $('#sistemas-t').innerHTML=table(['Sistema','Rol en Logtrack','Responsable'],items('sistemas').filter(s=>!f||s.resp===f).map(s=>`<tr><td><b>${esc(s.sistema)}</b></td><td>${esc(s.rol)}</td><td>${esc(s.resp)}</td>${act('sistemas',s.id)}</tr>`),'sistemas');
+}
+$('#selResp').addEventListener('change',rSistemas);
+let selPaso=null;
+function rPasos(){
+  const a=items('pasos').slice().sort((x,y)=>x.orden-y.orden);
+  if(!a.length){$('#steps').innerHTML='<div class="empty card">Sin pasos todavía.</div>';$('#stepDetail').innerHTML='';return}
+  if(!a.find(p=>p.id===selPaso))selPaso=a[0].id;
+  $('#steps').innerHTML=a.map(p=>`<button class="step ${p.critico==='Sí'?'crit':''}" data-p="${p.id}" aria-pressed="${p.id===selPaso}"><i>${esc(p.orden)}</i><span>${esc(p.nombre)}<br><small>${esc(p.sistema)}</small></span>${p.critico==='Sí'?'<span class="pill warn">Devoluciones</span>':''}</button>`).join('');
+  const p=a.find(x=>x.id===selPaso);
+  $('#stepDetail').innerHTML=`<span class="pill ${p.critico==='Sí'?'warn':''}">Paso ${esc(p.orden)} de ${a.length}</span><h3 style="margin-top:10px">${esc(p.nombre)}</h3><p>${esc(p.detalle)}</p><div class="chips">${String(p.sistema||'').split(/,| y /).filter(x=>x.trim()).map(x=>`<span class="chip">${esc(x.trim())}</span>`).join('')}</div><b>Depende de</b><p>${esc(p.depende)||'—'}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${p.critico==='Sí'?'<button class="btn" id="goDev">Probar el modelo de devoluciones</button>':''}<span class="write-only"><button class="btn sm" data-edit="pasos:${p.id}">Editar paso</button> <button class="btn sm danger" data-del="pasos:${p.id}">Borrar</button></span></div>`;
+  document.querySelectorAll('.step').forEach(b=>b.addEventListener('click',()=>{selPaso=b.dataset.p;rPasos()}));
+  const g=$('#goDev');if(g)g.addEventListener('click',()=>go('devoluciones'));
+}
+function rReqs(){
+  const a=items('reqs');
+  const cnt=e=>a.filter(r=>r.estado===e).length;const ok=cnt('Confirmado');
+  $('#reqTxt').textContent=`${ok} confirmados · ${cnt('En revisión')} en revisión · ${cnt('No viable')} no viables · ${cnt('Pendiente')} pendientes`;
+  $('#reqSub').textContent=`Confirmados sobre ${a.length}`;
+  $('#reqBar').style.width=(a.length?ok/a.length*100:0)+'%';
+  $('#reqs-t').innerHTML=table(['#','Requerimiento','Compañía','Estado','Fecha SIESA','Comentario'],a.map((r,i)=>`<tr><td class="num">${i+1}</td><td>${esc(r.texto)}</td><td>${esc(r.compania)}</td><td>${estPill(r.estado)}</td><td>${esc(fmtF(r.fecha))||'—'}</td><td>${esc(r.coment)}</td>${act('reqs',r.id)}</tr>`),'reqs');
+}
+function rPend(){
+  $('#pendientes-t').innerHTML=table(['Pendiente','Responsable AJE','Con SIESA','Estado'],items('pendientes').map(p=>`<tr><td>${esc(p.texto)}</td><td>${esc(p.resp)}</td><td>${esc(p.siesa)}</td><td>${estPill(p.estado)}</td>${act('pendientes',p.id)}</tr>`),'pendientes');
+}
+function rFases(){
+  const a=items('fases').slice().sort((x,y)=>x.inicio<y.inicio?-1:1);
+  if(!a.length){$('#tl').innerHTML='<div class="empty">Sin fases todavía.</div>';$('#tlScale').textContent='';return}
+  const P=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+  const t0=Math.min(...a.map(f=>P(f.inicio))),t1=Math.max(...a.map(f=>P(f.fin))),span=Math.max(t1-t0,1);
+  $('#tl').innerHTML=a.map(f=>{
+    const l=(P(f.inicio)-t0)/span*100,w=Math.max((P(f.fin)-P(f.inicio))/span*100,6);
+    return `<div class="row"><div><b>${esc(f.nombre)}</b><br><small style="color:var(--muted)">Se espera de SIESA: ${esc(f.siesa)||'—'}</small></div><div class="track"><div class="seg" style="left:${l}%;width:${Math.min(w,100-l)}%">${esc(fmtF(f.inicio))} – ${esc(fmtF(f.fin))}</div></div><span class="write-only"><button class="btn sm" data-edit="fases:${f.id}">Editar</button> <button class="btn sm danger" data-del="fases:${f.id}">Borrar</button></span></div>`;
+  }).join('');
+  $('#tlScale').textContent=`Escala: ${fmtF(new Date(t0).toISOString().slice(0,10))} a ${fmtF(new Date(t1).toISOString().slice(0,10))}.`;
+}
+const TIPOS=['Nota','Decisión','Reunión','Riesgo','Pregunta'];
+(function(){const s=$('#selTipo');s.innerHTML='<option value="">Todos</option>'+TIPOS.map(t=>`<option>${t}</option>`).join('');s.addEventListener('change',rNotas)})();
+function rNotas(){
+  const f=$('#selTipo').value;
+  const a=items('notas').filter(n=>!f||n.tipo===f).sort((x,y)=>x.fecha<y.fecha?1:-1);
+  $('#notas-l').innerHTML=a.length?a.map(n=>`<article class="note"><div class="top"><span class="pill ${n.tipo==='Riesgo'?'bad':n.tipo==='Decisión'?'ok':n.tipo==='Pregunta'?'warn':''}">${esc(n.tipo)}</span><time>${esc(fmtF(n.fecha))}</time><span class="write-only" style="margin-left:auto"><button class="btn sm" data-edit="notas:${n.id}">Editar</button> <button class="btn sm danger" data-del="notas:${n.id}">Borrar</button></span></div><b>${esc(n.titulo)}</b>${n.detalle?`<p>${esc(n.detalle)}</p>`:''}</article>`).join(''):'<div class="empty card">Sin notas. Agrega la primera.</div>';
+}
+function rDocs(){
+  const a=items('docs').slice().sort((x,y)=>x.fecha<y.fecha?1:-1);
+  $('#docs-t').innerHTML=!a.length?'<div class="empty card">Todavía no has subido archivos.</div>':`<div class="tablewrap"><table><thead><tr><th>Archivo</th><th>Fecha</th><th class="num">Tamaño</th><th class="write-only"></th></tr></thead><tbody>${a.map(d=>`<tr><td><a href="#" data-open="${esc(d.asset)}">${esc(d.nombre)}</a></td><td>${esc(fmtF(d.fecha))}</td><td class="num">${d.bytes?(d.bytes/1024).toFixed(0)+' KB':''}</td><td class="acts write-only"><button class="btn sm danger" data-del="docs:${d.id}">Borrar</button></td></tr>`).join('')}</tbody></table></div>`;
+  $('#upLabel').style.display=assets?'inline-block':'none';
+  if(!assets)$('#upMsg').textContent='La subida de archivos no está disponible en esta vista.';
+}
+$('#upFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(!f||!assets)return;
+  $('#upMsg').textContent='Subiendo '+f.name+'…';
+  try{
+    const r=await assets.upload(f);
+    save('docs',[...items('docs'),{id:uid(),nombre:f.name,asset:r.id,url:r.url,bytes:r.sizeBytes,fecha:hoy()}]);
+    $('#upMsg').textContent='';
+  }catch(err){$('#upMsg').textContent='No se pudo subir el archivo (tipo no admitido o más de 20 MB).'}
+});
+
+/* ---------- simulador de devoluciones ---------- */
+const dev={};
+function rFactura(){
+  const a=items('factura');
+  $('#tbInv').innerHTML=a.length?a.map(r=>`<tr><td><b>${esc(r.sku)}</b></td><td class="num">${r.pacas}</td><td class="num">${cop(r.prod)}</td><td class="num">${r.flete?cop(r.flete):'sin flete'}</td><td class="num"><input class="sim" type="number" min="0" data-dev="${r.id}" value="${dev[r.id]||0}" aria-label="Pacas devueltas ${esc(r.sku)}"></td><td class="acts write-only"><button class="btn sm" data-edit="factura:${r.id}">Editar</button> <button class="btn sm danger" data-del="factura:${r.id}">Borrar</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Agrega ítems a la factura de ejemplo.</td></tr>';
+  document.querySelectorAll('[data-dev]').forEach(i=>i.addEventListener('input',()=>{dev[i.dataset.dev]=Math.max(0,Math.floor(+i.value||0));calc(false)}));
+  calc(true);
+}
+function tbl(rows,head){
+  if(!rows.length)return '<p class="foot">No se genera ninguna línea.</p>';
+  const tot=rows.reduce((a,r)=>a+r.v,0);
+  return `<div class="tablewrap"><table><thead><tr><th>SKU</th><th class="num">Pacas</th><th class="num">${head}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.sku)}</td><td class="num">${r.q}</td><td class="num">${cop(r.v)}</td></tr>`).join('')}<tr><td colspan="2"><b>Total</b></td><td class="num"><b>${cop(tot)}</b></td></tr></tbody></table></div>`;
+}
+function calc(){
+  const modelo=$('#cModelo').checked,aprob=$('#cAprob').checked,falla=$('#cFalla').checked;
+  const inv=items('factura');let excede=false;
+  inv.forEach(r=>{const d=dev[r.id]||0;const bad=d>r.pacas;excede=excede||bad;const el=document.querySelector(`[data-dev="${r.id}"]`);if(el)el.classList.toggle('err',bad)});
+  $('#invMsg').textContent=excede?'SIESA AJE no permite una nota crédito con más pacas de las facturadas. Corrige la cantidad en rojo.':'';
+  const lines=inv.filter(r=>(dev[r.id]||0)>0&&(dev[r.id]||0)<=r.pacas);
+  const aje=lines.map(r=>({sku:r.sku,q:dev[r.id],v:dev[r.id]*r.prod}));
+  const log=[];let logRows=[];
+  if(!lines.length)log.push(['','Sin devoluciones registradas. La tarea no tiene nada que procesar.']);
+  else if(!aprob)log.push(['warn','Nota crédito AJE en estado pendiente. La tarea no genera nada en Logtrack hasta que se apruebe.']);
+  else{
+    log.push(['ok','Nota crédito AJE aprobada. La tarea la toma sin esperar a la noche.']);
+    if(!modelo)log.push(['','La factura de AJE no tiene factura relacionada en Logtrack. Se ignora, no es un error.']);
+    else{
+      log.push(['ok','Cruce por Factura_Logtrack_Ref hacia la factura de Logtrack.']);
+      lines.forEach(r=>{
+        if(!r.flete)log.push(['',`${r.sku}: el ítem no lleva flete. Se ignora la línea.`]);
+        else{logRows.push({sku:r.sku,q:dev[r.id],v:dev[r.id]*r.flete});log.push(['ok',`${r.sku}: ${dev[r.id]} × ${cop(r.flete)} (flete facturado).`])}
+      });
+      if(falla&&logRows.length)log.push(['bad','Falla técnica: la NC electrónica no se emitió. Reintento automático; si persiste, alerta a TI.']);
+      else if(logRows.length)log.push(['ok','NC de Logtrack emitida y referenciada a la NC de AJE. La NC de AJE queda marcada como procesada.']);
+    }
+  }
+  $('#ncAje').innerHTML=tbl(aje,'Valor producto');
+  $('#ncLog').innerHTML=logRows.length&&!falla?tbl(logRows,'Valor flete'):(logRows.length&&falla?'<span class="pill bad">En reintento</span><p class="foot">La nota crédito se emitirá cuando la falla se resuelva.</p>':'<p class="foot">No se genera ninguna nota crédito en Logtrack.</p>');
+  $('#logTask').innerHTML=log.map(l=>`<li>${l[0]==='ok'?'✔':l[0]==='warn'?'…':l[0]==='bad'?'✖':'–'} ${esc(l[1])}</li>`).join('');
+  renderNetos();
+}
+['cModelo','cAprob','cFalla'].forEach(id=>$('#'+id).addEventListener('change',calc));
+function renderNetos(){
+  const inv=items('factura');
+  const prodTot=inv.reduce((a,r)=>a+r.pacas*r.prod,0),fleteTot=inv.reduce((a,r)=>a+r.pacas*r.flete,0);
+  const ok=r=>(dev[r.id]||0)<=r.pacas?(dev[r.id]||0):0;
+  const devA=inv.reduce((a,r)=>a+ok(r)*r.prod,0);
+  const devL=$('#cModelo').checked?inv.reduce((a,r)=>a+ok(r)*r.flete,0):0;
+  const nA=prodTot-devA,nL=fleteTot-devL;
+  $('#netos').innerHTML=`<div class="card stat"><b>${cop(nA)}</b><span>Consignar a AJE (producto ${cop(prodTot)} menos devoluciones ${cop(devA)})</span></div><div class="card stat"><b>${cop(nL)}</b><span>Consignar a Logtrack (flete ${cop(fleteTot)} menos devoluciones ${cop(devL)})</span></div><div class="card stat"><b>${cop(nA+nL)}</b><span>Total que recauda el transportador</span></div>`;
+}
+
+function counts(){
+  const set=(id,n)=>{const e=$('#'+id);if(e)e.textContent=n?String(n):''};
+  set('n-sistemas',items('sistemas').length);set('n-pasos',items('pasos').length);set('n-reqs',items('reqs').length);
+  set('n-pendientes',items('pendientes').filter(p=>p.estado!=='Resuelto').length);set('n-notas',items('notas').length);set('n-docs',items('docs').length);
+}
+function renderAll(){rMetricas();rModulos();rSistemas();rPasos();rReqs();rPend();rFases();rNotas();rDocs();rFactura();counts()}
+renderAll();
+
+const SEED={"metricas": [{"id": "m1", "valor": "11", "etiqueta": "Centros de distribución (Cedis)"}, {"id": "m2", "valor": "10.000–15.000", "etiqueta": "Facturas diarias"}, {"id": "m3", "valor": "300", "etiqueta": "Vehículos tercerizados (meta)"}, {"id": "m4", "valor": "~20", "etiqueta": "Usuarios concurrentes"}, {"id": "m5", "valor": "~15", "etiqueta": "Personal administrativo de Logtrack"}], "modulos": [{"id": "o1", "modulo": "Comercial (facturación)", "estado": "Requerido", "uso": "Facturación masiva asincrónica del servicio logístico, por ítem"}, {"id": "o2", "modulo": "Financiero y tesorería", "estado": "Requerido", "uso": "Estructura contable, conciliación bancaria y recaudo"}, {"id": "o3", "modulo": "Nómina electrónica", "estado": "Requerido", "uso": "Cerca de 15 empleados y reportes a la DIAN"}, {"id": "o4", "modulo": "Compras", "estado": "Requerido", "uso": "Liquidación de fletes y aprobación de vouchers"}, {"id": "o5", "modulo": "Manufactura", "estado": "Excluido", "uso": "Compañía exclusiva de servicios"}, {"id": "o6", "modulo": "Mantenimiento de vehículos", "estado": "Excluido", "uso": "Flota 100% de terceros"}], "sistemas": [{"id": "s1", "sistema": "Salesforce", "rol": "Toma el pedido y envía el precio desagregado: producto y valor de transporte por ítem", "resp": "Funcional interno AJE; cambios estructurales por el proveedor"}, {"id": "s2", "sistema": "SIESA AJE Colombia", "rol": "Factura el producto, clasifica a los clientes del modelo y es el gestor principal de las devoluciones (nota crédito)", "resp": "SIESA"}, {"id": "s3", "sistema": "SIESA Logtrack", "rol": "Factura el servicio de transporte por ítem, genera las notas crédito del flete, nómina, compras y tesorería", "resp": "SIESA"}, {"id": "s4", "sistema": "Conecta", "rol": "Orquesta la facturación asincrónica y los jobs entre Salesforce y las dos compañías", "resp": "SIESA"}, {"id": "s5", "sistema": "Odoo", "rol": "Genera el documento de entrega que une el valor del producto y el del servicio", "resp": "Desarrollo interno AJE"}, {"id": "s6", "sistema": "Avansat (OET)", "rol": "Remesas, manifiestos electrónicos, reporte al RNDC y cumplido del viaje", "resp": "Avansat"}, {"id": "s7", "sistema": "Efletexia y su APK", "rol": "Cargue, maestros de terceros y vehículos; en ruta, registro de entregas, novedades y devoluciones por ítem", "resp": "Efletexia"}, {"id": "s8", "sistema": "FLIC", "rol": "Consignaciones y aplicación del recaudo de las dos compañías", "resp": "Finanzas AJE"}], "pasos": [{"id": "p1", "orden": 1, "nombre": "Precio del flete", "sistema": "Salesforce", "detalle": "Planeación Financiera define el valor de transporte por SKU.", "depende": "Configuración previa", "critico": "No"}, {"id": "p2", "orden": 2, "nombre": "Clientes del modelo", "sistema": "SIESA AJE y Salesforce", "detalle": "Se marca con un criterio de clasificación qué clientes aplican.", "depende": "Configuración previa", "critico": "No"}, {"id": "p3", "orden": 3, "nombre": "Pedido", "sistema": "Salesforce → Conecta", "detalle": "Salesforce envía una sola trama con producto y flete separados, línea por línea y sin IVA.", "depende": "Pasos 1 y 2; corte de pedidos (D-1)", "critico": "No"}, {"id": "p4", "orden": 4, "nombre": "Facturación", "sistema": "SIESA AJE, SIESA Logtrack, Conecta", "detalle": "AJE factura el producto y Logtrack el servicio por ítem, con jobs de madrugada y referencia cruzada entre facturas.", "depende": "Paso 3", "critico": "No"}, {"id": "p5", "orden": 5, "nombre": "Documento de entrega", "sistema": "Odoo", "detalle": "Odoo une producto y flete. Los clientes fuera del modelo se imprimen desde SIESA AJE.", "depende": "Las dos facturas del paso 4", "critico": "No"}, {"id": "p6", "orden": 6, "nombre": "Transporte", "sistema": "Avansat y Efletexia", "detalle": "Remesa, manifiesto, tiempos de cargue y radicado del RNDC.", "depende": "Paso 4 y maestros de terceros", "critico": "No"}, {"id": "p7", "orden": 7, "nombre": "Entrega y consignación", "sistema": "APK Efletexia y banco", "detalle": "El conductor registra cantidades entregadas y devueltas por ítem y consigna lo recaudado. Cómo sabe cuánto va a cada compañía es un punto abierto.", "depende": "Paso 6", "critico": "No"}, {"id": "p8", "orden": 8, "nombre": "Liquidación en el Cedi", "sistema": "SIESA AJE, SIESA Logtrack, Avansat", "detalle": "Cuadre de lo entregado contra lo consignado; nota crédito en SIESA AJE y réplica por ítem en SIESA Logtrack; cumplido del viaje.", "depende": "Llegada del transportador (día D o D+1)", "critico": "Sí"}, {"id": "p9", "orden": 9, "nombre": "Aplicación del recaudo", "sistema": "FLIC y SIESA", "detalle": "SIESA calcula cuánto es de cada compañía y FLIC lo aplica.", "depende": "Paso 8", "critico": "No"}, {"id": "p10", "orden": 10, "nombre": "Traslado y conciliación", "sistema": "FLIC, SIESA AJE, SIESA Logtrack", "detalle": "Tesorería traslada a Logtrack lo aplicado y concilia.", "depende": "Paso 9", "critico": "No"}], "reqs": [{"id": "r1", "texto": "Recibir la trama de Salesforce vía Conecta y facturar en paralelo producto (AJE) y servicio (Logtrack)", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r2", "texto": "Factura de Logtrack con una línea de servicio por ítem, conservando el SKU de AJE", "compania": "Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r3", "texto": "Campos Factura_Logtrack_Ref y Factura_Ajecolombia_Origen", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r4", "texto": "Criterio de clasificación «cliente modelo Logtrack» y filtro de impresión", "compania": "AJE", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r5", "texto": "Prorrateo de bonificados por unidades", "compania": "AJE", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r6", "texto": "Tarea programada de notas crédito (sección 7.3 del documento)", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r7", "texto": "Cálculo del saldo neto por factura de cada compañía para el recaudo", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r8", "texto": "Integración del recaudo con FLIC y, si se confirma la opción A, exposición del valor neto por factura y compañía hacia Efletexia", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r9", "texto": "Recepción de la liquidación final desde Efletexia y Avansat", "compania": "Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r10", "texto": "Colas de reintento y estado «Pendiente» en la facturación nocturna", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r11", "texto": "Módulos de Logtrack: facturación, financiero, tesorería, nómina electrónica y compras", "compania": "Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r12", "texto": "Permisos de liquidadores en las dos compañías", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}], "pendientes": [{"id": "q1", "texto": "Relación automática de ítems entre AJE y Logtrack", "resp": "Proyecto", "siesa": "Propuesta técnica", "estado": "Abierto"}, {"id": "q2", "texto": "¿Se cobra flete a los bonificados completos?", "resp": "Planeación Financiera y Comercial", "siesa": "Configuración", "estado": "Abierto"}, {"id": "q3", "texto": "Regla de prorrateo de bonificados", "resp": "Sandra B.", "siesa": "Configuración", "estado": "Abierto"}, {"id": "q4", "texto": "Regla para marcar clientes del modelo", "resp": "Kelin Gómez", "siesa": "Configuración", "estado": "Abierto"}, {"id": "q5", "texto": "Cómo se muestra al transportador cuánto consignar a cada compañía (preferido: APK Efletexia, no desarrollado)", "resp": "Proyecto, Finanzas y Efletexia", "siesa": "Exposición de saldos por factura", "estado": "Abierto"}, {"id": "q6", "texto": "Modelo de recaudo: cuenta receptora, faltantes y cierre de mes", "resp": "Finanzas y Contabilidad", "siesa": "Parametrización", "estado": "Abierto"}, {"id": "q7", "texto": "Planilla de cuadre de facturas en Logtrack", "resp": "Facturación", "siesa": "Desarrollo o reporte", "estado": "Abierto"}, {"id": "q8", "texto": "Comportamiento de Salesforce cuando no aplica transporte (enviar 0 o no enviar el campo)", "resp": "Funcional Salesforce", "siesa": "Validación de la trama", "estado": "Abierto"}], "fases": [{"id": "f1", "nombre": "1. Cierre de alcance y aprobaciones", "inicio": "2026-12-01", "fin": "2027-01-15", "siesa": "Confirmar alcance, tiempos y plan"}, {"id": "f2", "nombre": "2. Entendimiento, campos, desarrollos y pruebas unitarias", "inicio": "2027-01-18", "fin": "2027-04-16", "siesa": "Configuración y desarrollos"}, {"id": "f3", "nombre": "3. Pruebas masivas", "inicio": "2027-04-19", "fin": "2027-05-18", "siesa": "Soporte con volumen real"}, {"id": "f4", "nombre": "4. Salida en vivo y piloto en el Cedi Funza", "inicio": "2027-05-19", "fin": "2027-06-18", "siesa": "Acompañamiento en sitio"}, {"id": "f5", "nombre": "5. Despliegue al resto de Cedis (estimado)", "inicio": "2027-06-21", "fin": "2027-07-31", "siesa": "Plan de despliegue"}], "notas": [{"id": "n1", "fecha": "2026-11-26", "tipo": "Decisión", "titulo": "Facturación, devolución y nota crédito por factura e ítem", "detalle": "Reemplaza la definición de la hoja «Consideraciones» de los escenarios de Salesforce, que agrupaba el valor por pedido y recibía la devolución por cargue."}, {"id": "n2", "fecha": "2026-11-26", "tipo": "Nota", "titulo": "Documento técnico v1.0 enviado a SIESA para revisión", "detalle": "Preparado por Sandra Vanegas. SIESA debe confirmar por escrito cada requerimiento, sus tiempos y su plan de trabajo."}], "docs": [], "factura": [{"id": "i1", "sku": "PT176", "pacas": 10, "prod": 52000, "flete": 4500}, {"id": "i2", "sku": "PT204", "pacas": 5, "prod": 38000, "flete": 3200}, {"id": "i3", "sku": "PT310", "pacas": 8, "prod": 27000, "flete": 0}]};
+/* ---------- Supabase: sesión, datos y tiempo real ---------- */
+const LTC=window.LOGTRACK_CONFIG||{};
+let sb=null,rt=null,pc=null,startedFor=null;
+const BUCKET='documentos';
+assets={
+  async upload(file){
+    const safe=file.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]/g,'_').slice(-120);
+    const path=uid()+uid()+'/'+safe;
+    const {error}=await sb.storage.from(BUCKET).upload(path,file);
+    if(error)throw error;
+    return {id:path,url:'',sizeBytes:file.size};
+  },
+  async delete(path){return sb.storage.from(BUCKET).remove([path])}
+};
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-open]');if(!a)return;e.preventDefault();
+  const w=window.open('','_blank');
+  const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(a.dataset.open,3600);
+  if(error||!data){if(w)w.close();toast('No se pudo abrir el archivo.');return}
+  if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl;
+});
+function showLogin(msg){$('#login').hidden=false;$('#loginMsg').textContent=msg||'';$('#btnOut').hidden=true;setWrite(false)}
+function applyRow(ev,row,oldRow){
+  if(ev==='DELETE'){const k=oldRow.k,id=oldRow.id;state[k]=items(k).filter(x=>x.id!==id);renderAll();return}
+  const k=row.k,arr=items(k).slice(),i=arr.findIndex(x=>x.id===row.id);
+  if(i>=0)arr[i]=row.data;else arr.push(row.data);
+  state[k]=arr;renderAll();
+}
+async function loadAll(){
+  const {data,error}=await sb.from('ws_items').select('k,id,data').order('ord');
+  if(error)throw error;
+  return data;
+}
+function fill(rows){KEYS.forEach(k=>state[k]=rows.filter(r=>r.k===k).map(r=>r.data));renderAll()}
+async function start(session){
+  if(startedFor===session.user.id)return;
+  startedFor=session.user.id;
+  $('#login').hidden=true;$('#who').textContent=session.user.email;$('#btnOut').hidden=false;
+  setSync('Conectando…');
+  try{
+    let rows=await loadAll();
+    if(!rows.length){
+      const seedRows=[];KEYS.forEach(k=>(SEED[k]||[]).forEach(x=>seedRows.push({k,id:x.id,data:x})));
+      const {error}=await sb.from('ws_items').upsert(seedRows,{onConflict:'k,id',ignoreDuplicates:true});
+      if(error)throw error;
+      rows=await loadAll();
+    }
+    fill(rows);setWrite(true);
+    rt=sb.channel('ws-items').on('postgres_changes',{event:'*',schema:'public',table:'ws_items'},p=>applyRow(p.eventType,p.new,p.old))
+      .subscribe(async s=>{
+        if(s==='SUBSCRIBED'){setWrite(true);setSync('Conectado. Los cambios se ven al instante.');try{fill(await loadAll())}catch(e){}}
+        else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){setSync('Sin conexión en tiempo real. Reintentando…')}
+      });
+    pc=sb.channel('presencia',{config:{presence:{key:session.user.id}}});
+    pc.on('presence',{event:'sync'},()=>{const n=Object.keys(pc.presenceState()).length;$('#pres').textContent=n+(n===1?' persona conectada':' personas conectadas')})
+      .subscribe(async s=>{if(s==='SUBSCRIBED')await pc.track({email:session.user.email})});
+  }catch(e){
+    setSync('No se pudieron cargar los datos.');setWrite(false);
+    toast('Error al cargar: '+(e&&e.message||'revisa que corriste supabase_schema.sql'));
+    startedFor=null;
+  }
+}
+async function stop(){
+  startedFor=null;
+  try{if(rt)await sb.removeChannel(rt);if(pc)await sb.removeChannel(pc)}catch(e){}
+  rt=pc=null;KEYS.forEach(k=>state[k]=[]);renderAll();$('#who').textContent='';$('#pres').textContent='';setSync('Sesión cerrada');
+  showLogin();
+}
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('#lgEmail').value.trim(),password=$('#lgPass').value;
+  if(!email||!password){$('#loginMsg').textContent='Escribe el correo y la contraseña.';return}
+  $('#lgBtn').disabled=true;$('#loginMsg').textContent='';
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  $('#lgBtn').disabled=false;
+  if(error)$('#loginMsg').textContent='Correo o contraseña incorrectos.';
+  else $('#lgPass').value='';
+});
+$('#btnOut').addEventListener('click',()=>sb.auth.signOut());
+$('#bkExp').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='logtrack-respaldo-'+hoy()+'.json';a.click();
+  toast('Respaldo descargado. Los archivos de Documentos viven en Supabase Storage.');
+});
+$('#bkImp').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  f.text().then(t=>{const d=JSON.parse(t);if(!d||typeof d!=='object')throw 0;KEYS.forEach(k=>{if(Array.isArray(d[k]))save(k,d[k])});toast('Respaldo cargado.')}).catch(()=>toast('El archivo no es un respaldo válido.'));
+});
+(function boot(){
+  setWrite(false);
+  if(!LTC.SUPABASE_URL||!LTC.SUPABASE_ANON_KEY||/TU-/.test(LTC.SUPABASE_URL)||!window.supabase){showLogin('Falta completar config.js con la URL y la clave anon de Supabase.');setSync('Sin configurar');return}
+  sb=window.supabase.createClient(LTC.SUPABASE_URL,LTC.SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_OUT'||!session){if(startedFor||ev==='SIGNED_OUT')stop();else showLogin()}else start(session)});
+  sb.auth.getSession().then(({data})=>{if(!data.session)showLogin()});
+})();
+
+/* menú lateral: mostrar u ocultar, recordando la elección */
+(function(){
+  const app=$('#app'),btn=$('#navToggle');
+  function set(off){app.classList.toggle('nav-off',off);btn.textContent=off?'☰ Mostrar menú':'☰ Ocultar menú';btn.setAttribute('aria-expanded',String(!off));try{localStorage.setItem('logtrack.nav',off?'off':'on')}catch(e){}}
+  let off=false;try{off=localStorage.getItem('logtrack.nav')==='off'}catch(e){}
+  set(off);
+  btn.addEventListener('click',()=>set(!app.classList.contains('nav-off')));
+})();
+const h=(location.hash||'').slice(1);
+if(h&&document.getElementById(h)&&document.querySelector('nav button[data-go="'+h+'"]'))go(h);
+window.addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(x&&document.getElementById(x)&&document.querySelector('nav button[data-go="'+x+'"]'))go(x)});
+</script>
+</body>
+</html>
