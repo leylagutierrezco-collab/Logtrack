@@ -68,6 +68,7 @@ section[hidden]{display:none}
 .stat b{display:block;font:700 28px var(--font-display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stat span{color:var(--muted);font-size:13px}
 .stat .acts{display:flex;gap:6px;margin-top:10px}
+.ufg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.aud-d{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}.aud-d b{color:var(--ink,inherit)}.aud-d del{opacity:.7}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
@@ -165,6 +166,7 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <button data-go="bitacora">Bitácora <span class="n" id="n-notas"></span></button>
   <button data-go="documentos">Documentos <span class="n" id="n-docs"></span></button>
   <button data-go="usuarios" id="navUsuarios" hidden>Usuarios y roles</button>
+  <button data-go="auditoria" id="navAuditoria" hidden>Auditoría</button>
   <div class="sync"><div id="sync">Iniciando…</div><div id="pres" style="margin-top:2px"></div><div id="who" style="margin-top:2px;word-break:break-all"></div><button class="btn sm" id="btnOut" style="margin-top:8px" hidden>Cerrar sesión</button><div style="display:grid;gap:6px;margin-top:8px"><button class="btn sm" id="bkExp">Descargar respaldo</button><label class="btn sm write-only" style="display:block;text-align:center">Cargar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div></div>
 </nav>
 <header class="topbar"><button class="iconbtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><b id="topTitle">Resumen</b><span class="pill" id="rolBadge" hidden style="margin-left:auto"></span></header>
@@ -297,9 +299,28 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
 </section>
 
 <section id="usuarios" hidden>
-  <div class="head"><h2>Usuarios y roles</h2><button class="btn" id="usrRefresh">Actualizar</button></div>
-  <p class="lead">El administrador puede ver y editar todo. El consultor solo consulta: ve toda la información y usa el simulador, pero no puede agregar, editar ni borrar. Los usuarios nuevos se crean en Supabase (Authentication, Users) y entran como consultor.</p>
+  <div class="head"><h2>Usuarios y roles</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="usrNew">Nuevo usuario</button><button class="btn" id="usrRefresh">Actualizar</button></div></div>
+  <form class="card" id="usrForm" hidden novalidate style="margin-bottom:16px">
+    <h3 style="margin:0 0 10px">Nuevo usuario</h3>
+    <div class="ufg">
+      <div><label for="nuEmail">Correo</label><input id="nuEmail" type="email" autocomplete="off" placeholder="nombre.apellido@ajegroup.com"></div>
+      <div><label for="nuPass">Contraseña temporal (mínimo 8)</label><div style="display:flex;gap:6px"><input id="nuPass" type="text" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn sm" id="nuGen">Generar</button></div></div>
+      <div><label for="nuRol">Rol</label><select id="nuRol"><option value="consultor">Consultor</option><option value="administrador">Administrador</option></select></div>
+    </div>
+    <p class="foot" id="nuMsg" style="margin:8px 0 0"></p>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="submit" class="btn primary" id="nuBtn">Crear usuario</button><button type="button" class="btn" id="nuCancel">Cancelar</button></div>
+  </form>
   <div id="usr-t"></div>
+</section>
+
+<section id="auditoria" hidden>
+  <div class="head"><h2>Auditoría</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="audCsv">Descargar CSV</button><button class="btn" id="audRefresh">Actualizar</button></div></div>
+  <div class="ufg" style="margin-bottom:12px">
+    <div><label for="audAcc">Acción</label><select id="audAcc"><option value="">Todas</option><option value="crear">Crear</option><option value="editar">Editar</option><option value="borrar">Borrar</option><option value="cambio_rol">Cambio de rol</option><option value="usuario_creado">Usuario creado</option><option value="usuario_eliminado">Usuario eliminado</option><option value="inicio_sesion">Inicio de sesión</option><option value="cierre_sesion">Cierre de sesión</option><option value="abrir_documento">Abrir documento</option></select></div>
+    <div><label for="audQ">Buscar (usuario o texto)</label><input id="audQ" type="search" placeholder="Ej. sandra, pendientes, SIESA"></div>
+  </div>
+  <div id="aud-t"></div>
+  <div style="margin-top:12px"><button class="btn" id="audMore" hidden>Cargar más</button></div>
 </section>
 </main>
 </div>
@@ -340,7 +361,7 @@ function setWrite(v){canWrite=v;$('#app').classList.toggle('ro',!v)}
 
 /* ---------- navegación ---------- */
 function go(id){
-  if(id==='usuarios'){if(typeof isAdmin==='undefined'||!isAdmin)return;loadUsers()}
+  if(id==='usuarios'||id==='auditoria'){if(typeof isAdmin==='undefined'||!isAdmin)return;if(id==='usuarios')loadUsers();else loadAud(true)}
   document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
   document.querySelectorAll('nav button[data-go]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===id)));
   const cur=document.querySelector('nav button[data-go="'+id+'"]');const tt=document.getElementById('topTitle');if(tt&&cur)tt.textContent=cur.childNodes[0].textContent.trim();
@@ -573,6 +594,7 @@ assets={
 document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-open]');if(!a)return;e.preventDefault();
   const w=window.open('','_blank');
+  logEv('abrir_documento',(a.textContent||'').trim());
   const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(a.dataset.open,3600);
   if(error||!data){if(w)w.close();toast('No se pudo abrir el archivo.');return}
   if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl;
@@ -580,7 +602,7 @@ document.addEventListener('click',async e=>{
 async function loadUsers(){
   const {data,error}=await sb.from('perfiles').select('user_id,email,rol').order('email');
   if(error){toast('No se pudo cargar la lista de usuarios.');return}
-  $('#usr-t').innerHTML=!data.length?'<div class="empty card">Sin usuarios.</div>':`<div class="tablewrap"><table><thead><tr><th>Correo</th><th>Rol</th></tr></thead><tbody>${data.map(u=>`<tr><td>${esc(u.email||u.user_id)}${u.user_id===miId?' <span class="pill">tú</span>':''}</td><td><select data-uid="${esc(u.user_id)}" aria-label="Rol de ${esc(u.email||'')}"><option value="administrador" ${u.rol==='administrador'?'selected':''}>Administrador</option><option value="consultor" ${u.rol==='consultor'?'selected':''}>Consultor</option></select></td></tr>`).join('')}</tbody></table></div>`;
+  $('#usr-t').innerHTML=!data.length?'<div class="empty card">Sin usuarios.</div>':`<div class="tablewrap"><table><thead><tr><th>Correo</th><th>Rol</th><th></th></tr></thead><tbody>${data.map(u=>`<tr><td>${esc(u.email||u.user_id)}${u.user_id===miId?' <span class="pill">tú</span>':''}</td><td><select data-uid="${esc(u.user_id)}" aria-label="Rol de ${esc(u.email||'')}"><option value="administrador" ${u.rol==='administrador'?'selected':''}>Administrador</option><option value="consultor" ${u.rol==='consultor'?'selected':''}>Consultor</option></select></td><td class="acts">${u.user_id===miId?'':`<button class="btn sm danger" data-deluser="${esc(u.user_id)}" data-mail="${esc(u.email||'')}">Eliminar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
 }
 $('#usr-t').addEventListener('change',async e=>{
   const sel=e.target.closest('[data-uid]');if(!sel||!isAdmin)return;
@@ -590,7 +612,80 @@ $('#usr-t').addEventListener('change',async e=>{
   if(error)toast('No se pudo cambiar el rol: '+error.message);else toast('Rol actualizado.');
   loadUsers();
 });
+let delU=null,delT;
+$('#usr-t').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-deluser]');if(!b||!isAdmin)return;
+  if(delU!==b.dataset.deluser){
+    delU=b.dataset.deluser;b.textContent='¿Seguro? Clic otra vez';clearTimeout(delT);delT=setTimeout(()=>{delU=null;if(b.isConnected)b.textContent='Eliminar'},4000);return;
+  }
+  delU=null;b.disabled=true;
+  const {error}=await sb.rpc('eliminar_usuario',{p_user:b.dataset.deluser});
+  if(error){toast('No se pudo eliminar: '+error.message);b.disabled=false}else toast('Usuario eliminado.');
+  loadUsers();
+});
 $('#usrRefresh').addEventListener('click',loadUsers);
+$('#usrNew').addEventListener('click',()=>{$('#usrForm').hidden=false;$('#nuMsg').textContent='';$('#nuEmail').focus()});
+$('#nuCancel').addEventListener('click',()=>{$('#usrForm').hidden=true;$('#usrForm').reset()});
+$('#nuGen').addEventListener('click',()=>{
+  const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',r=new Uint32Array(12);crypto.getRandomValues(r);
+  $('#nuPass').value=Array.from(r,x=>c[x%c.length]).join('');
+});
+$('#usrForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!isAdmin)return;
+  const email=$('#nuEmail').value.trim(),pass=$('#nuPass').value,rol=$('#nuRol').value,msg=$('#nuMsg');
+  if(!email||!pass){msg.textContent='Escribe el correo y la contraseña.';return}
+  if(pass.length<8){msg.textContent='La contraseña debe tener mínimo 8 caracteres.';return}
+  $('#nuBtn').disabled=true;msg.textContent='';
+  const {error}=await sb.rpc('crear_usuario',{p_email:email,p_password:pass,p_rol:rol});
+  $('#nuBtn').disabled=false;
+  if(error){msg.textContent='No se pudo crear: '+error.message;return}
+  msg.innerHTML='';
+  toast('Usuario creado. Entrégale la contraseña temporal: '+pass);
+  $('#usrForm').hidden=true;$('#usrForm').reset();loadUsers();
+});
+
+/* ---------- auditoría ---------- */
+const AUD_ACC={crear:['Creó','ok'],editar:['Editó','warn'],borrar:['Borró','bad'],cambio_rol:['Cambió rol',''],usuario_creado:['Creó usuario','ok'],usuario_eliminado:['Eliminó usuario','bad'],inicio_sesion:['Inició sesión',''],cierre_sesion:['Cerró sesión',''],abrir_documento:['Abrió documento','']};
+const AUD_ENT={metricas:'Resumen',modulos:'Módulos',sistemas:'Sistemas',pasos:'Flujo',reqs:'Requerimientos',pendientes:'Pendientes',fases:'Cronograma',notas:'Bitácora',docs:'Documentos',factura:'Factura de ejemplo',usuarios:'Usuarios'};
+const AUD_PAGE=100;let audRows=[],audEnd=false;
+const fv=v=>v==null||v===''?'(vacío)':typeof v==='object'?JSON.stringify(v):String(v);
+function audDetalle(r){
+  const d=r.detalle;if(!d)return '';
+  if(r.accion==='editar'&&d.cambios)return Object.entries(d.cambios).filter(([k])=>k!=='id').map(([k,c])=>`<b>${esc(k)}:</b> <del>${esc(fv(c.antes).slice(0,120))}</del> → ${esc(fv(c.despues).slice(0,120))}`).join('<br>');
+  if(r.accion==='cambio_rol')return `${esc(d.antes)} → <b>${esc(d.despues)}</b>`;
+  if(r.accion==='usuario_creado')return 'Rol inicial: '+esc(d.rol);
+  const o=d.despues||d.antes;
+  if(o&&typeof o==='object')return Object.entries(o).filter(([k])=>k!=='id').map(([k,v])=>`<b>${esc(k)}:</b> ${esc(fv(v).slice(0,100))}`).join(' · ');
+  return '';
+}
+function audFiltro(){const q=$('#audQ').value.trim().toLowerCase();return audRows.filter(r=>!q||[r.email,r.resumen,r.entidad,AUD_ENT[r.entidad],(AUD_ACC[r.accion]||[])[0]].join(' ').toLowerCase().includes(q))}
+function renderAud(){
+  const a=audFiltro();
+  $('#aud-t').innerHTML=!a.length?'<div class="empty card">Sin registros con ese filtro.</div>':`<div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>${a.map(r=>{const ac=AUD_ACC[r.accion]||[r.accion,''];const f=new Date(r.momento).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'medium'});return `<tr><td style="white-space:nowrap">${esc(f)}</td><td>${esc(r.email||'—')}</td><td><span class="pill ${ac[1]}">${esc(ac[0])}</span></td><td>${r.entidad?`<small>${esc(AUD_ENT[r.entidad]||r.entidad)}</small> · `:''}<b>${esc(r.resumen||'')}</b><div class="aud-d">${audDetalle(r)}</div></td></tr>`}).join('')}</tbody></table></div>`;
+  $('#audMore').hidden=audEnd;
+}
+async function loadAud(reset){
+  if(reset){audRows=[];audEnd=false}
+  let q=sb.from('auditoria').select('id,momento,email,accion,entidad,item_id,resumen,detalle').order('id',{ascending:false}).limit(AUD_PAGE);
+  if(audRows.length)q=q.lt('id',audRows[audRows.length-1].id);
+  const acc=$('#audAcc').value;if(acc)q=q.eq('accion',acc);
+  const {data,error}=await q;
+  if(error){toast('No se pudo cargar la auditoría: '+error.message+' (¿corriste supabase_auditoria.sql?)');return}
+  audRows=audRows.concat(data);audEnd=data.length<AUD_PAGE;renderAud();
+}
+$('#audRefresh').addEventListener('click',()=>loadAud(true));
+$('#audMore').addEventListener('click',()=>loadAud(false));
+$('#audAcc').addEventListener('change',()=>loadAud(true));
+$('#audQ').addEventListener('input',renderAud);
+$('#audCsv').addEventListener('click',()=>{
+  const a=audFiltro();if(!a.length){toast('No hay registros para descargar.');return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const txt=r=>String(audDetalle(r)).replace(/<br>/g,' | ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  const rows=[['Fecha','Usuario','Acción','Sección','Elemento','Detalle']].concat(a.map(r=>[new Date(r.momento).toLocaleString('es-CO'),r.email,(AUD_ACC[r.accion]||[r.accion])[0],AUD_ENT[r.entidad]||r.entidad||'',r.resumen||'',txt(r)]));
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='logtrack-auditoria-'+hoy()+'.csv';l.click();
+});
+function logEv(accion,resumen){try{if(sb)sb.rpc('registrar_evento',{p_accion:accion,p_resumen:resumen||null}).then(()=>{},()=>{})}catch(e){}}
 function showLogin(msg){$('#login').hidden=false;$('#loginMsg').textContent=msg||'';$('#btnOut').hidden=true;setWrite(false)}
 function applyRow(ev,row,oldRow){
   if(ev==='DELETE'){const k=oldRow.k,id=oldRow.id;state[k]=items(k).filter(x=>x.id!==id);renderAll();return}
@@ -615,7 +710,8 @@ async function start(session){
     isAdmin=!!(pr.data&&pr.data.rol==='administrador');
     $('#who').textContent=session.user.email;
     const rb=$('#rolBadge');rb.hidden=false;rb.textContent=isAdmin?'Administrador':'Consultor';rb.className='pill '+(isAdmin?'ok':'warn');
-    $('#navUsuarios').hidden=!isAdmin;
+    $('#navUsuarios').hidden=!isAdmin;$('#navAuditoria').hidden=!isAdmin;
+    try{if(!sessionStorage.getItem('lt_ses')){sessionStorage.setItem('lt_ses','1');logEv('inicio_sesion')}}catch(e){}
     let rows=await loadAll();
     if(!rows.length&&isAdmin){
       const seedRows=[];KEYS.forEach(k=>(SEED[k]||[]).forEach(x=>seedRows.push({k,id:x.id,data:x})));
@@ -641,7 +737,7 @@ async function start(session){
 async function stop(){
   startedFor=null;
   try{if(rt)await sb.removeChannel(rt);if(pc)await sb.removeChannel(pc)}catch(e){}
-  isAdmin=false;miId=null;$('#navUsuarios').hidden=true;$('#rolBadge').hidden=true;rt=pc=null;KEYS.forEach(k=>state[k]=[]);renderAll();$('#who').textContent='';$('#pres').textContent='';setSync('Sesión cerrada');
+  isAdmin=false;miId=null;$('#navUsuarios').hidden=true;$('#navAuditoria').hidden=true;$('#rolBadge').hidden=true;rt=pc=null;KEYS.forEach(k=>state[k]=[]);renderAll();$('#who').textContent='';$('#pres').textContent='';setSync('Sesión cerrada');
   showLogin();
 }
 $('#loginForm').addEventListener('submit',async e=>{
@@ -654,7 +750,7 @@ $('#loginForm').addEventListener('submit',async e=>{
   if(error)$('#loginMsg').textContent='Correo o contraseña incorrectos.';
   else $('#lgPass').value='';
 });
-$('#btnOut').addEventListener('click',()=>sb.auth.signOut());
+$('#btnOut').addEventListener('click',async()=>{try{sessionStorage.removeItem('lt_ses');await sb.rpc('registrar_evento',{p_accion:'cierre_sesion'})}catch(e){}sb.auth.signOut()});
 $('#bkExp').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='logtrack-respaldo-'+hoy()+'.json';a.click();
