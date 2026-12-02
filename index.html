@@ -185,8 +185,8 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
 <div class="navveil" id="navVeil"></div>
 <nav aria-label="Secciones" id="nav">
   <div class="brand"><b>Logtrack</b><span>Espacio del proyecto · AJE Colombia</span></div>
-  <button data-go="resumen" aria-current="true">Resumen</button>
-  <button data-go="dashboard">Dashboard</button>
+  <button data-go="dashboard" aria-current="true">Dashboard</button>
+  <button data-go="resumen">Resumen</button>
   <button data-go="sistemas">Sistemas <span class="n" id="n-sistemas"></span></button>
   <button data-go="flujo">Flujo <span class="n" id="n-pasos"></span></button>
   <button data-go="devoluciones">Devoluciones <span class="crit">●</span></button>
@@ -200,10 +200,10 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <button data-go="auditoria" id="navAuditoria" hidden>Auditoría</button>
   <div class="sync"><div id="sync">Iniciando…</div><div id="pres" style="margin-top:2px"></div><div id="who" style="margin-top:2px;word-break:break-all"></div><button class="btn sm" id="btnOut" style="margin-top:8px" hidden>Cerrar sesión</button><div style="display:grid;gap:6px;margin-top:8px"><button class="btn sm" id="bkExp">Descargar respaldo</button><label class="btn sm write-only" style="display:block;text-align:center">Cargar respaldo<input type="file" id="bkImp" accept=".json,application/json" hidden></label></div></div>
 </nav>
-<header class="topbar"><button class="iconbtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><b id="topTitle">Resumen</b><span class="pill" id="rolBadge" hidden style="margin-left:auto"></span></header>
+<header class="topbar"><button class="iconbtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span aria-hidden="true">☰</span></button><b id="topTitle">Dashboard</b><span class="pill" id="rolBadge" hidden style="margin-left:auto"></span></header>
 <main>
 
-<section id="resumen">
+<section id="resumen" hidden>
   <div class="head"><h2>Proyecto Logtrack</h2></div>
   <p class="lead">Logtrack factura el flete de las entregas de AJE Colombia. El precio al cliente no cambia: se divide entre el producto (SIESA AJE) y el transporte (SIESA Logtrack). Cada despacho genera su manifiesto electrónico ante el RNDC.</p>
   <div class="head"><h3>Dimensionamiento</h3><button class="btn sm write-only" data-add="metricas">+ Agregar dato</button></div>
@@ -214,7 +214,7 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <p class="foot">Base: documento técnico v1.0 del 26 de noviembre de 2026, preparado por Sandra Vanegas. Todo lo de esta página se puede editar y se guarda al instante.</p>
 </section>
 
-<section id="dashboard" hidden>
+<section id="dashboard">
   <div class="head"><h2>Dashboard</h2><span class="foot" id="dashAt" style="margin:0"></span></div>
   <div id="dash"></div>
 </section>
