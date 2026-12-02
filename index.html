@@ -40,6 +40,7 @@ nav{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);z-index:40;paddin
 .app.nav-open nav{transform:none;visibility:visible;box-shadow:0 0 40px rgba(8,20,22,.35)}
 .navveil{position:fixed;inset:0;z-index:30;background:rgba(8,20,22,.45);opacity:0;pointer-events:none}
 .app.nav-open .navveil{opacity:1;pointer-events:auto}
+@media(min-width:900px){.app.nav-open .navveil{opacity:0;pointer-events:none}.app.nav-open nav{box-shadow:none}.app.nav-open{padding-left:300px}}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px clamp(16px,4vw,44px);background:var(--bg);border-bottom:1px solid var(--line)}
 .topbar b{font:700 18px var(--font-display)}
 .iconbtn{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:20px;line-height:1}
@@ -365,7 +366,7 @@ function go(id){
   document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==id);
   document.querySelectorAll('nav button[data-go]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.go===id)));
   const cur=document.querySelector('nav button[data-go="'+id+'"]');const tt=document.getElementById('topTitle');if(tt&&cur)tt.textContent=cur.childNodes[0].textContent.trim();
-  if(typeof setNav==='function'&&document.getElementById('app').classList.contains('nav-open'))setNav(false,true);
+  if(typeof setNav==='function'&&!matchMedia('(min-width:900px)').matches&&document.getElementById('app').classList.contains('nav-open'))setNav(false,true);
   try{history.replaceState(null,'','#'+id)}catch(e){}
   window.scrollTo(0,0);
 }
@@ -782,7 +783,7 @@ function setNav(open,keepFocus){
 setNav(false,true);
 navBtn.addEventListener('click',()=>setNav(!appEl.classList.contains('nav-open')));
 $('#navVeil').addEventListener('click',()=>setNav(false));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&appEl.classList.contains('nav-open')&&$('#veil').hidden)setNav(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!matchMedia('(min-width:900px)').matches&&appEl.classList.contains('nav-open')&&$('#veil').hidden)setNav(false)});
 const h=(location.hash||'').slice(1);
 if(h&&document.getElementById(h)&&document.querySelector('nav button[data-go="'+h+'"]'))go(h);
 window.addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(x&&document.getElementById(x)&&document.querySelector('nav button[data-go="'+x+'"]'))go(x)});
