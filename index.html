@@ -68,7 +68,7 @@ section[hidden]{display:none}
 .stat b{display:block;font:700 28px var(--font-display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stat span{color:var(--muted);font-size:13px}
 .stat .acts{display:flex;gap:6px;margin-top:10px}
-.ufg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.aud-d{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}.aud-d b{color:var(--ink,inherit)}.aud-d del{opacity:.7}
+.ufg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:end}.ufg>div{min-width:0}.ufg label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}.ufg input,.ufg select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 14px var(--font-body);box-sizing:border-box;height:40px}.ufg .btn.sm{height:40px!important;padding:0 14px!important;box-sizing:border-box;white-space:nowrap;display:inline-flex;align-items:center}#usrForm{padding:18px}.aud-d{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}.aud-d b{color:var(--ink,inherit)}.aud-d del{opacity:.7}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
@@ -304,7 +304,7 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
     <h3 style="margin:0 0 10px">Nuevo usuario</h3>
     <div class="ufg">
       <div><label for="nuEmail">Correo</label><input id="nuEmail" type="email" autocomplete="off" placeholder="nombre.apellido@ajegroup.com"></div>
-      <div><label for="nuPass">Contraseña temporal (mínimo 8)</label><div style="display:flex;gap:6px"><input id="nuPass" type="text" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn sm" id="nuGen">Generar</button></div></div>
+      <div><label for="nuPass">Contraseña temporal (mínimo 8)</label><div style="display:flex;gap:6px;align-items:center"><input id="nuPass" type="text" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn sm" id="nuGen">Generar</button></div></div>
       <div><label for="nuRol">Rol</label><select id="nuRol"><option value="consultor">Consultor</option><option value="administrador">Administrador</option></select></div>
     </div>
     <p class="foot" id="nuMsg" style="margin:8px 0 0"></p>
