@@ -13,6 +13,7 @@
   --bg:#f4f6f5; --surface:#ffffff; --ink:#14282b; --muted:#5b6f72; --line:#d6dedc;
   --accent:#0f6b6e; --accent-ink:#ffffff; --accent-soft:#dcefee; --warn:#b4540a; --warn-soft:#fbe9d6;
   --ok:#1f7a45; --ok-soft:#dff2e6; --bad:#a32a2a; --bad-soft:#f7dede;
+  --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac;
   --font-display:"Archivo",system-ui,sans-serif; --font-body:"IBM Plex Sans",system-ui,sans-serif; --font-mono:"IBM Plex Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){
@@ -20,12 +21,14 @@
     --bg:#0e1819; --surface:#152325; --ink:#e3eeee; --muted:#93a8aa; --line:#27393b;
     --accent:#4cc0c3; --accent-ink:#06181a; --accent-soft:#17383a; --warn:#f0a35e; --warn-soft:#3a2a17;
     --ok:#59c887; --ok-soft:#173526; --bad:#ec8a8a; --bad-soft:#3b1d1d; color-scheme:dark;
+    --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0e1819; --surface:#152325; --ink:#e3eeee; --muted:#93a8aa; --line:#27393b;
   --accent:#4cc0c3; --accent-ink:#06181a; --accent-soft:#17383a; --warn:#f0a35e; --warn-soft:#3a2a17;
   --ok:#59c887; --ok-soft:#173526; --bad:#ec8a8a; --bad-soft:#3b1d1d; color-scheme:dark;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -99,6 +102,17 @@ section[hidden]{display:none}
 .dl li{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px}
 .dl li:last-child{border:0;padding-bottom:0}
 .dl small{color:var(--muted);display:block}
+.dn{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.dn svg{width:150px;height:150px;flex:none}
+.dn svg circle.seg{fill:none;transition:opacity .15s}
+.dn svg circle.seg:hover{opacity:.75}
+.dn svg text{fill:var(--ink);font-family:var(--font-display);text-anchor:middle}
+.dn .leg{margin:0;flex:1;min-width:150px;flex-direction:column;gap:7px}
+.cols{display:flex;align-items:flex-end;gap:14px;height:170px;padding-top:20px}
+.cols .col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;text-align:center}
+.cols .col i{display:block;width:100%;max-width:56px;border-radius:5px 5px 0 0;background:var(--accent);min-height:3px}
+.cols .col b{font-variant-numeric:tabular-nums}
+.cols .col span{color:var(--muted);overflow-wrap:anywhere;line-height:1.2}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
@@ -611,11 +625,22 @@ function counts(){
 }
 
 /* ---------- dashboard ---------- */
-const D_EST={Confirmado:'c-ok','En revisión':'c-ac',Pendiente:'c-wa','No viable':'c-bd',Resuelto:'c-ok','En curso':'c-ac',Abierto:'c-wa'};
-function dStack(order,counts){
-  const t=order.reduce((a,k)=>a+(counts[k]||0),0);
+const D_VAR={Confirmado:'--ok','En revisión':'--accent',Pendiente:'--warn','No viable':'--bad',Resuelto:'--ok','En curso':'--accent',Abierto:'--warn'};
+const D_CAT=['--c1','--c2','--c3','--c4','--c5'];
+/* torta o dona: order = categorías, counts = conteos, vars = variable de color de cada una, pie = torta llena */
+function dDonut(order,counts,vars,opt){
+  opt=opt||{};const t=order.reduce((a,k)=>a+(counts[k]||0),0);
   if(!t)return '<div class="empty" style="padding:10px">Sin datos todavía.</div>';
-  return `<div class="stk" role="img" aria-label="${order.map(k=>k+': '+(counts[k]||0)).join(', ')}">${order.filter(k=>counts[k]).map(k=>`<i class="${D_EST[k]||'c-mu'}" style="flex:${counts[k]}" title="${esc(k)}: ${counts[k]} (${Math.round(counts[k]/t*100)}%)"></i>`).join('')}</div><ul class="leg">${order.map(k=>`<li><span class="sw ${D_EST[k]||'c-mu'}"></span>${esc(k)} <b>${counts[k]||0}</b>${t?` <span style="color:var(--muted)">(${Math.round((counts[k]||0)/t*100)}%)</span>`:''}</li>`).join('')}</ul>`;
+  const r=opt.pie?30:46,sw=opt.pie?60:22,C=2*Math.PI*r;let off=0;
+  const vis=order.filter(k=>counts[k]);
+  const segs=vis.map(k=>{const L=counts[k]/t*C,gap=vis.length>1?Math.min(2.5,L*.5):0;const el=`<circle class="seg" cx="60" cy="60" r="${r}" stroke-width="${sw}" style="stroke:var(${vars[k]})" stroke-dasharray="${(L-gap).toFixed(2)} ${(C-L+gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${esc(k)}: ${counts[k]} (${Math.round(counts[k]/t*100)}%)</title></circle>`;off+=L;return el}).join('');
+  const centro=opt.pie?'':`<text x="60" y="${opt.sub?58:67}" font-size="${opt.sub?22:26}" font-weight="700">${esc(opt.big!=null?opt.big:t)}</text>${opt.sub?`<text x="60" y="74" font-size="9" style="fill:var(--muted);font-family:var(--font-body)">${esc(opt.sub)}</text>`:''}`;
+  return `<div class="dn"><svg viewBox="0 0 120 120" role="img" aria-label="${order.map(k=>k+': '+(counts[k]||0)).join(', ')}">${segs}${centro}</svg><ul class="leg">${order.map(k=>`<li><span class="sw" style="background:var(${vars[k]})"></span>${esc(k)} <b>${counts[k]||0}</b> <span style="color:var(--muted)">(${Math.round((counts[k]||0)/t*100)}%)</span></li>`).join('')}</ul></div>`;
+}
+function dCols(rows){
+  if(!rows.length)return '<div class="empty" style="padding:10px">Sin datos todavía.</div>';
+  const m=Math.max(...rows.map(r=>r[1]),1);
+  return `<div class="cols">${rows.map(([n,v])=>`<div class="col" title="${esc(n)}: ${v}"><b>${v}</b><i style="height:${Math.max(v/m*100,2)}%"></i><span>${esc(n)}</span></div>`).join('')}</div>`;
 }
 function dBars(rows){
   if(!rows.length)return '<div class="empty" style="padding:10px">Sin datos todavía.</div>';
@@ -658,13 +683,14 @@ function rDash(){
     <div class="kpi"><b>${DO.length}</b><span>Documentos cargados</span></div>
   </div>
   <div class="dgrid">
-    <div class="card dcard"><h3>Requerimientos por estado</h3>${dStack(['Confirmado','En revisión','Pendiente','No viable'],rc)}</div>
-    <div class="card dcard"><h3>Pendientes por estado</h3>${dStack(['Resuelto','En curso','Abierto'],pc2)}</div>
-    <div class="card dcard"><h3>Requerimientos por compañía</h3>${dBars(porComp)}</div>
+    <div class="card dcard"><h3>Requerimientos por estado</h3>${dDonut(['Confirmado','En revisión','Pendiente','No viable'],rc,D_VAR,{big:conf+'/'+R.length,sub:'confirmados'})}</div>
+    <div class="card dcard"><h3>Pendientes por estado</h3>${dDonut(['Resuelto','En curso','Abierto'],pc2,D_VAR,{big:P.length-abiertos+'/'+P.length,sub:'resueltos'})}</div>
+    <div class="card dcard"><h3>Requerimientos por compañía</h3>${dDonut(porComp.map(r=>r[0]),Object.fromEntries(porComp),Object.fromEntries(porComp.map((r,i)=>[r[0],D_CAT[i]])),{pie:true})}</div>
+    <div class="card dcard"><h3>Módulos de SIESA Logtrack</h3>${dDonut(['Requerido','Opcional','Excluido'],cnt(MO,x=>x.estado),{Requerido:'--c1',Opcional:'--c4',Excluido:'--c2'},{big:MO.length,sub:'módulos'})}</div>
     <div class="card dcard"><h3>Pendientes sin resolver por responsable</h3>${dBars(porResp)}</div>
     <div class="card dcard"><h3>Cronograma</h3>${F.length?`<div class="tl">${F.slice().sort((a,b)=>dDia(a.inicio)-dDia(b.inicio)).map(f=>{const a=dDia(f.inicio),b=dDia(f.fin),p=hoyT<a?0:hoyT>b?100:Math.round((hoyT-a)/Math.max(b-a,DAY)*100);const e=hoyT<a?'Por iniciar':hoyT>b?'Finalizada':'En curso';return `<div class="r"><div class="top"><b>${esc(f.nombre)}</b><span style="color:var(--muted)">${esc(fmtF(f.inicio))} – ${esc(fmtF(f.fin))} · ${e}</span></div><div class="tr" title="${p}% del tiempo transcurrido"><i style="width:${p}%"></i></div></div>`}).join('')}</div><p class="foot" style="margin:10px 0 0">La barra muestra el tiempo transcurrido de cada fase, no el avance del trabajo.</p>`:'<div class="empty" style="padding:10px">Sin fases todavía.</div>'}</div>
     <div class="card dcard"><h3>Próximas fechas comprometidas por SIESA</h3>${venc.length?`<ul class="dl">${venc.map(r=>{const v=dDia(r.fecha)<hoyT;return `<li><span>${esc(String(r.texto).slice(0,110))}<small>${esc(r.compania||'')} · ${esc(r.estado||'')}</small></span><span class="pill ${v?'bad':''}" style="white-space:nowrap">${v?'Vencido · ':''}${esc(fmtF(r.fecha))}</span></li>`}).join('')}</ul>`:'<div class="empty" style="padding:10px">No hay fechas pendientes.</div>'}</div>
-    <div class="card dcard"><h3>Bitácora por tipo</h3>${dBars(porTipo)}${ult.length?`<h3 style="margin-top:16px">Últimos registros</h3><ul class="dl">${ult.map(n=>`<li><span>${esc(n.titulo)}<small>${esc(n.tipo)}</small></span><span style="color:var(--muted);white-space:nowrap">${esc(fmtF(n.fecha))}</span></li>`).join('')}</ul>`:''}</div>
+    <div class="card dcard"><h3>Bitácora por tipo</h3>${dCols(porTipo)}${ult.length?`<h3 style="margin-top:16px">Últimos registros</h3><ul class="dl">${ult.map(n=>`<li><span>${esc(n.titulo)}<small>${esc(n.tipo)}</small></span><span style="color:var(--muted);white-space:nowrap">${esc(fmtF(n.fecha))}</span></li>`).join('')}</ul>`:''}</div>
     ${isAdmin?'<div class="card dcard"><h3>Actividad reciente del equipo</h3><div id="dash-act"><div class="empty" style="padding:10px">Cargando…</div></div></div>':''}
   </div>`;
   if(isAdmin&&sb)dashAct();
