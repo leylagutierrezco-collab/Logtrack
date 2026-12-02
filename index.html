@@ -70,6 +70,35 @@ section[hidden]{display:none}
 .stat span{color:var(--muted);font-size:13px}
 .stat .acts{display:flex;gap:6px;margin-top:10px}
 .ufg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:end}.ufg>div{min-width:0}.ufg label{display:block;font-weight:600;font-size:13px;margin:0 0 5px}.ufg input,.ufg select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 14px var(--font-body);box-sizing:border-box;height:40px}.ufg .btn.sm{height:40px!important;padding:0 14px!important;box-sizing:border-box;white-space:nowrap;display:inline-flex;align-items:center}#usrForm{padding:18px}.aud-d{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}.aud-d b{color:var(--ink,inherit)}.aud-d del{opacity:.7}
+
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font:700 30px var(--font-display);font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.kpi small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.dcard h3{font-size:15px;margin:0 0 12px}
+.stk{display:flex;gap:2px;height:22px;border-radius:6px;overflow:hidden;background:var(--line)}
+.stk i{display:block;height:100%;min-width:3px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
+.leg li{display:flex;align-items:center;gap:6px}
+.leg .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.leg b{font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:minmax(80px,38%) 1fr auto;gap:8px 10px;align-items:center;font-size:13px}
+.hb .nm{overflow-wrap:anywhere}
+.hb .tr{height:12px;background:var(--line);border-radius:4px;overflow:hidden}
+.hb .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--accent)}
+.hb .v{font-variant-numeric:tabular-nums;font-weight:600}
+.c-ok{background:var(--ok)}.c-ac{background:var(--accent)}.c-wa{background:var(--warn)}.c-bd{background:var(--bad)}.c-mu{background:var(--muted)}
+.tl{display:grid;gap:12px}
+.tl .r{display:grid;gap:4px;font-size:13px}
+.tl .r .top{display:flex;justify-content:space-between;gap:8px}
+.tl .r .tr{position:relative;height:10px;background:var(--line);border-radius:4px;overflow:hidden}
+.tl .r .tr i{display:block;height:100%;background:var(--accent)}
+.dl{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.dl li{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px}
+.dl li:last-child{border:0;padding-bottom:0}
+.dl small{color:var(--muted);display:block}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
@@ -157,6 +186,7 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
 <nav aria-label="Secciones" id="nav">
   <div class="brand"><b>Logtrack</b><span>Espacio del proyecto · AJE Colombia</span></div>
   <button data-go="resumen" aria-current="true">Resumen</button>
+  <button data-go="dashboard">Dashboard</button>
   <button data-go="sistemas">Sistemas <span class="n" id="n-sistemas"></span></button>
   <button data-go="flujo">Flujo <span class="n" id="n-pasos"></span></button>
   <button data-go="devoluciones">Devoluciones <span class="crit">●</span></button>
@@ -182,6 +212,11 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background
   <div id="modulos"></div>
   <div class="callout info"><b>Qué se espera de SIESA</b>Revisar el documento técnico, confirmar por escrito cada requerimiento, indicar tiempos de entrega y señalar lo que no sea viable.</div>
   <p class="foot">Base: documento técnico v1.0 del 26 de noviembre de 2026, preparado por Sandra Vanegas. Todo lo de esta página se puede editar y se guarda al instante.</p>
+</section>
+
+<section id="dashboard" hidden>
+  <div class="head"><h2>Dashboard</h2><span class="foot" id="dashAt" style="margin:0"></span></div>
+  <div id="dash"></div>
 </section>
 
 <section id="sistemas" hidden>
@@ -574,7 +609,73 @@ function counts(){
   set('n-sistemas',items('sistemas').length);set('n-pasos',items('pasos').length);set('n-reqs',items('reqs').length);
   set('n-pendientes',items('pendientes').filter(p=>p.estado!=='Resuelto').length);set('n-notas',items('notas').length);set('n-docs',items('docs').length);
 }
-function renderAll(){rMetricas();rModulos();rSistemas();rPasos();rReqs();rPend();rFases();rNotas();rDocs();rFactura();counts()}
+
+/* ---------- dashboard ---------- */
+const D_EST={Confirmado:'c-ok','En revisión':'c-ac',Pendiente:'c-wa','No viable':'c-bd',Resuelto:'c-ok','En curso':'c-ac',Abierto:'c-wa'};
+function dStack(order,counts){
+  const t=order.reduce((a,k)=>a+(counts[k]||0),0);
+  if(!t)return '<div class="empty" style="padding:10px">Sin datos todavía.</div>';
+  return `<div class="stk" role="img" aria-label="${order.map(k=>k+': '+(counts[k]||0)).join(', ')}">${order.filter(k=>counts[k]).map(k=>`<i class="${D_EST[k]||'c-mu'}" style="flex:${counts[k]}" title="${esc(k)}: ${counts[k]} (${Math.round(counts[k]/t*100)}%)"></i>`).join('')}</div><ul class="leg">${order.map(k=>`<li><span class="sw ${D_EST[k]||'c-mu'}"></span>${esc(k)} <b>${counts[k]||0}</b>${t?` <span style="color:var(--muted)">(${Math.round((counts[k]||0)/t*100)}%)</span>`:''}</li>`).join('')}</ul>`;
+}
+function dBars(rows){
+  if(!rows.length)return '<div class="empty" style="padding:10px">Sin datos todavía.</div>';
+  const m=Math.max(...rows.map(r=>r[1]),1);
+  return `<div class="hb">${rows.map(([n,v])=>`<span class="nm">${esc(n)}</span><span class="tr" title="${esc(n)}: ${v}"><i style="width:${Math.max(v/m*100,3)}%"></i></span><span class="v">${v}</span>`).join('')}</div>`;
+}
+const cnt=(a,f)=>a.reduce((o,x)=>{const k=f(x)||'Sin dato';o[k]=(o[k]||0)+1;return o},{});
+function dDia(iso){if(!iso)return null;const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).getTime()}
+function rDash(){
+  const el=$('#dash');if(!el)return;
+  const R=items('reqs'),P=items('pendientes'),F=items('fases'),N=items('notas'),S=items('sistemas'),PA=items('pasos'),DO=items('docs'),MO=items('modulos');
+  const hoyT=dDia(hoy()),DAY=864e5;
+  const rc=cnt(R,x=>x.estado),pc2=cnt(P,x=>x.estado);
+  const conf=rc['Confirmado']||0,pctC=R.length?Math.round(conf/R.length*100):0;
+  const abiertos=P.filter(x=>x.estado!=='Resuelto').length;
+  const riesgos=N.filter(x=>x.tipo==='Riesgo').length;
+  const fAct=F.find(f=>dDia(f.inicio)<=hoyT&&hoyT<=dDia(f.fin));
+  const sig=F.filter(f=>dDia(f.inicio)>hoyT).sort((a,b)=>dDia(a.inicio)-dDia(b.inicio))[0];
+  const fase=fAct?fAct.nombre:sig?'Próxima: '+sig.nombre:F.length?'Finalizado':'—';
+  const sinResp=R.filter(x=>x.estado!=='Confirmado'&&x.estado!=='No viable');
+  const venc=R.filter(x=>x.fecha&&x.estado!=='Confirmado'&&x.estado!=='No viable').sort((a,b)=>dDia(a.fecha)-dDia(b.fecha)).slice(0,6);
+  const vencidos=R.filter(x=>x.fecha&&x.estado!=='Confirmado'&&x.estado!=='No viable'&&dDia(x.fecha)<hoyT).length;
+  const comp=['AJE','Logtrack','AJE y Logtrack'];
+  const porComp=comp.map(c=>[c,R.filter(x=>x.compania===c).length]).filter(r=>r[1]);
+  const porResp=Object.entries(cnt(P.filter(x=>x.estado!=='Resuelto'),x=>x.resp)).sort((a,b)=>b[1]-a[1]);
+  const porTipo=Object.entries(cnt(N,x=>x.tipo)).sort((a,b)=>b[1]-a[1]);
+  const crit=PA.filter(x=>x.critico==='Sí').length;
+  const modRq=MO.filter(x=>x.estado==='Requerido').length;
+  const ult=N.slice().sort((a,b)=>dDia(b.fecha)-dDia(a.fecha)).slice(0,5);
+  $('#dashAt').textContent='Actualizado '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+  el.innerHTML=`
+  <div class="kpis">
+    <div class="kpi"><b>${conf}/${R.length}</b><span>Requerimientos confirmados</span><small>${pctC}% del total</small></div>
+    <div class="kpi"><b>${vencidos}</b><span>Con fecha vencida de SIESA</span><small>${vencidos?'Requieren seguimiento':'Sin vencidos'}</small></div>
+    <div class="kpi"><b>${abiertos}</b><span>Pendientes sin resolver</span><small>de ${P.length} en total</small></div>
+    <div class="kpi"><b>${riesgos}</b><span>Riesgos en la bitácora</span><small>${N.length} registros</small></div>
+    <div class="kpi"><b style="font-size:19px;line-height:1.3">${esc(fase)}</b><span>Fase del cronograma</span><small>${F.length} fases</small></div>
+    <div class="kpi"><b>${S.length}</b><span>Sistemas involucrados</span><small>${PA.length} pasos del flujo · ${crit} en devoluciones</small></div>
+    <div class="kpi"><b>${MO.length}</b><span>Módulos de SIESA Logtrack</span><small>${modRq} requeridos</small></div>
+    <div class="kpi"><b>${DO.length}</b><span>Documentos cargados</span></div>
+  </div>
+  <div class="dgrid">
+    <div class="card dcard"><h3>Requerimientos por estado</h3>${dStack(['Confirmado','En revisión','Pendiente','No viable'],rc)}</div>
+    <div class="card dcard"><h3>Pendientes por estado</h3>${dStack(['Resuelto','En curso','Abierto'],pc2)}</div>
+    <div class="card dcard"><h3>Requerimientos por compañía</h3>${dBars(porComp)}</div>
+    <div class="card dcard"><h3>Pendientes sin resolver por responsable</h3>${dBars(porResp)}</div>
+    <div class="card dcard"><h3>Cronograma</h3>${F.length?`<div class="tl">${F.slice().sort((a,b)=>dDia(a.inicio)-dDia(b.inicio)).map(f=>{const a=dDia(f.inicio),b=dDia(f.fin),p=hoyT<a?0:hoyT>b?100:Math.round((hoyT-a)/Math.max(b-a,DAY)*100);const e=hoyT<a?'Por iniciar':hoyT>b?'Finalizada':'En curso';return `<div class="r"><div class="top"><b>${esc(f.nombre)}</b><span style="color:var(--muted)">${esc(fmtF(f.inicio))} – ${esc(fmtF(f.fin))} · ${e}</span></div><div class="tr" title="${p}% del tiempo transcurrido"><i style="width:${p}%"></i></div></div>`}).join('')}</div><p class="foot" style="margin:10px 0 0">La barra muestra el tiempo transcurrido de cada fase, no el avance del trabajo.</p>`:'<div class="empty" style="padding:10px">Sin fases todavía.</div>'}</div>
+    <div class="card dcard"><h3>Próximas fechas comprometidas por SIESA</h3>${venc.length?`<ul class="dl">${venc.map(r=>{const v=dDia(r.fecha)<hoyT;return `<li><span>${esc(String(r.texto).slice(0,110))}<small>${esc(r.compania||'')} · ${esc(r.estado||'')}</small></span><span class="pill ${v?'bad':''}" style="white-space:nowrap">${v?'Vencido · ':''}${esc(fmtF(r.fecha))}</span></li>`}).join('')}</ul>`:'<div class="empty" style="padding:10px">No hay fechas pendientes.</div>'}</div>
+    <div class="card dcard"><h3>Bitácora por tipo</h3>${dBars(porTipo)}${ult.length?`<h3 style="margin-top:16px">Últimos registros</h3><ul class="dl">${ult.map(n=>`<li><span>${esc(n.titulo)}<small>${esc(n.tipo)}</small></span><span style="color:var(--muted);white-space:nowrap">${esc(fmtF(n.fecha))}</span></li>`).join('')}</ul>`:''}</div>
+    ${isAdmin?'<div class="card dcard"><h3>Actividad reciente del equipo</h3><div id="dash-act"><div class="empty" style="padding:10px">Cargando…</div></div></div>':''}
+  </div>`;
+  if(isAdmin&&sb)dashAct();
+}
+async function dashAct(){
+  const box=$('#dash-act');if(!box)return;
+  const {data,error}=await sb.from('auditoria').select('momento,email,accion,entidad,resumen').order('id',{ascending:false}).limit(8);
+  if(error){box.innerHTML='<div class="empty" style="padding:10px">Corre supabase_auditoria.sql para ver la actividad.</div>';return}
+  box.innerHTML=!data.length?'<div class="empty" style="padding:10px">Sin actividad registrada.</div>':`<ul class="dl">${data.map(r=>{const ac=(AUD_ACC[r.accion]||[r.accion])[0];return `<li><span><b>${esc(r.email||'—')}</b> ${esc(ac.toLowerCase())}${r.resumen?': '+esc(String(r.resumen).slice(0,80)):''}<small>${r.entidad?esc(AUD_ENT[r.entidad]||r.entidad):''}</small></span><span style="color:var(--muted);white-space:nowrap">${esc(new Date(r.momento).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}))}</span></li>`}).join('')}</ul>`;
+}
+function renderAll(){rDash();rMetricas();rModulos();rSistemas();rPasos();rReqs();rPend();rFases();rNotas();rDocs();rFactura();counts()}
 renderAll();
 
 const SEED={"metricas": [{"id": "m1", "valor": "11", "etiqueta": "Centros de distribución (Cedis)"}, {"id": "m2", "valor": "10.000–15.000", "etiqueta": "Facturas diarias"}, {"id": "m3", "valor": "300", "etiqueta": "Vehículos tercerizados (meta)"}, {"id": "m4", "valor": "~20", "etiqueta": "Usuarios concurrentes"}, {"id": "m5", "valor": "~15", "etiqueta": "Personal administrativo de Logtrack"}], "modulos": [{"id": "o1", "modulo": "Comercial (facturación)", "estado": "Requerido", "uso": "Facturación masiva asincrónica del servicio logístico, por ítem"}, {"id": "o2", "modulo": "Financiero y tesorería", "estado": "Requerido", "uso": "Estructura contable, conciliación bancaria y recaudo"}, {"id": "o3", "modulo": "Nómina electrónica", "estado": "Requerido", "uso": "Cerca de 15 empleados y reportes a la DIAN"}, {"id": "o4", "modulo": "Compras", "estado": "Requerido", "uso": "Liquidación de fletes y aprobación de vouchers"}, {"id": "o5", "modulo": "Manufactura", "estado": "Excluido", "uso": "Compañía exclusiva de servicios"}, {"id": "o6", "modulo": "Mantenimiento de vehículos", "estado": "Excluido", "uso": "Flota 100% de terceros"}], "sistemas": [{"id": "s1", "sistema": "Salesforce", "rol": "Toma el pedido y envía el precio desagregado: producto y valor de transporte por ítem", "resp": "Funcional interno AJE; cambios estructurales por el proveedor"}, {"id": "s2", "sistema": "SIESA AJE Colombia", "rol": "Factura el producto, clasifica a los clientes del modelo y es el gestor principal de las devoluciones (nota crédito)", "resp": "SIESA"}, {"id": "s3", "sistema": "SIESA Logtrack", "rol": "Factura el servicio de transporte por ítem, genera las notas crédito del flete, nómina, compras y tesorería", "resp": "SIESA"}, {"id": "s4", "sistema": "Conecta", "rol": "Orquesta la facturación asincrónica y los jobs entre Salesforce y las dos compañías", "resp": "SIESA"}, {"id": "s5", "sistema": "Odoo", "rol": "Genera el documento de entrega que une el valor del producto y el del servicio", "resp": "Desarrollo interno AJE"}, {"id": "s6", "sistema": "Avansat (OET)", "rol": "Remesas, manifiestos electrónicos, reporte al RNDC y cumplido del viaje", "resp": "Avansat"}, {"id": "s7", "sistema": "Efletexia y su APK", "rol": "Cargue, maestros de terceros y vehículos; en ruta, registro de entregas, novedades y devoluciones por ítem", "resp": "Efletexia"}, {"id": "s8", "sistema": "FLIC", "rol": "Consignaciones y aplicación del recaudo de las dos compañías", "resp": "Finanzas AJE"}], "pasos": [{"id": "p1", "orden": 1, "nombre": "Precio del flete", "sistema": "Salesforce", "detalle": "Planeación Financiera define el valor de transporte por SKU.", "depende": "Configuración previa", "critico": "No"}, {"id": "p2", "orden": 2, "nombre": "Clientes del modelo", "sistema": "SIESA AJE y Salesforce", "detalle": "Se marca con un criterio de clasificación qué clientes aplican.", "depende": "Configuración previa", "critico": "No"}, {"id": "p3", "orden": 3, "nombre": "Pedido", "sistema": "Salesforce → Conecta", "detalle": "Salesforce envía una sola trama con producto y flete separados, línea por línea y sin IVA.", "depende": "Pasos 1 y 2; corte de pedidos (D-1)", "critico": "No"}, {"id": "p4", "orden": 4, "nombre": "Facturación", "sistema": "SIESA AJE, SIESA Logtrack, Conecta", "detalle": "AJE factura el producto y Logtrack el servicio por ítem, con jobs de madrugada y referencia cruzada entre facturas.", "depende": "Paso 3", "critico": "No"}, {"id": "p5", "orden": 5, "nombre": "Documento de entrega", "sistema": "Odoo", "detalle": "Odoo une producto y flete. Los clientes fuera del modelo se imprimen desde SIESA AJE.", "depende": "Las dos facturas del paso 4", "critico": "No"}, {"id": "p6", "orden": 6, "nombre": "Transporte", "sistema": "Avansat y Efletexia", "detalle": "Remesa, manifiesto, tiempos de cargue y radicado del RNDC.", "depende": "Paso 4 y maestros de terceros", "critico": "No"}, {"id": "p7", "orden": 7, "nombre": "Entrega y consignación", "sistema": "APK Efletexia y banco", "detalle": "El conductor registra cantidades entregadas y devueltas por ítem y consigna lo recaudado. Cómo sabe cuánto va a cada compañía es un punto abierto.", "depende": "Paso 6", "critico": "No"}, {"id": "p8", "orden": 8, "nombre": "Liquidación en el Cedi", "sistema": "SIESA AJE, SIESA Logtrack, Avansat", "detalle": "Cuadre de lo entregado contra lo consignado; nota crédito en SIESA AJE y réplica por ítem en SIESA Logtrack; cumplido del viaje.", "depende": "Llegada del transportador (día D o D+1)", "critico": "Sí"}, {"id": "p9", "orden": 9, "nombre": "Aplicación del recaudo", "sistema": "FLIC y SIESA", "detalle": "SIESA calcula cuánto es de cada compañía y FLIC lo aplica.", "depende": "Paso 8", "critico": "No"}, {"id": "p10", "orden": 10, "nombre": "Traslado y conciliación", "sistema": "FLIC, SIESA AJE, SIESA Logtrack", "detalle": "Tesorería traslada a Logtrack lo aplicado y concilia.", "depende": "Paso 9", "critico": "No"}], "reqs": [{"id": "r1", "texto": "Recibir la trama de Salesforce vía Conecta y facturar en paralelo producto (AJE) y servicio (Logtrack)", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r2", "texto": "Factura de Logtrack con una línea de servicio por ítem, conservando el SKU de AJE", "compania": "Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r3", "texto": "Campos Factura_Logtrack_Ref y Factura_Ajecolombia_Origen", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r4", "texto": "Criterio de clasificación «cliente modelo Logtrack» y filtro de impresión", "compania": "AJE", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r5", "texto": "Prorrateo de bonificados por unidades", "compania": "AJE", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r6", "texto": "Tarea programada de notas crédito (sección 7.3 del documento)", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r7", "texto": "Cálculo del saldo neto por factura de cada compañía para el recaudo", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r8", "texto": "Integración del recaudo con FLIC y, si se confirma la opción A, exposición del valor neto por factura y compañía hacia Efletexia", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r9", "texto": "Recepción de la liquidación final desde Efletexia y Avansat", "compania": "Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r10", "texto": "Colas de reintento y estado «Pendiente» en la facturación nocturna", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r11", "texto": "Módulos de Logtrack: facturación, financiero, tesorería, nómina electrónica y compras", "compania": "Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}, {"id": "r12", "texto": "Permisos de liquidadores en las dos compañías", "compania": "AJE y Logtrack", "estado": "Pendiente", "fecha": "", "coment": ""}], "pendientes": [{"id": "q1", "texto": "Relación automática de ítems entre AJE y Logtrack", "resp": "Proyecto", "siesa": "Propuesta técnica", "estado": "Abierto"}, {"id": "q2", "texto": "¿Se cobra flete a los bonificados completos?", "resp": "Planeación Financiera y Comercial", "siesa": "Configuración", "estado": "Abierto"}, {"id": "q3", "texto": "Regla de prorrateo de bonificados", "resp": "Sandra B.", "siesa": "Configuración", "estado": "Abierto"}, {"id": "q4", "texto": "Regla para marcar clientes del modelo", "resp": "Kelin Gómez", "siesa": "Configuración", "estado": "Abierto"}, {"id": "q5", "texto": "Cómo se muestra al transportador cuánto consignar a cada compañía (preferido: APK Efletexia, no desarrollado)", "resp": "Proyecto, Finanzas y Efletexia", "siesa": "Exposición de saldos por factura", "estado": "Abierto"}, {"id": "q6", "texto": "Modelo de recaudo: cuenta receptora, faltantes y cierre de mes", "resp": "Finanzas y Contabilidad", "siesa": "Parametrización", "estado": "Abierto"}, {"id": "q7", "texto": "Planilla de cuadre de facturas en Logtrack", "resp": "Facturación", "siesa": "Desarrollo o reporte", "estado": "Abierto"}, {"id": "q8", "texto": "Comportamiento de Salesforce cuando no aplica transporte (enviar 0 o no enviar el campo)", "resp": "Funcional Salesforce", "siesa": "Validación de la trama", "estado": "Abierto"}], "fases": [{"id": "f1", "nombre": "1. Cierre de alcance y aprobaciones", "inicio": "2026-12-01", "fin": "2027-01-15", "siesa": "Confirmar alcance, tiempos y plan"}, {"id": "f2", "nombre": "2. Entendimiento, campos, desarrollos y pruebas unitarias", "inicio": "2027-01-18", "fin": "2027-04-16", "siesa": "Configuración y desarrollos"}, {"id": "f3", "nombre": "3. Pruebas masivas", "inicio": "2027-04-19", "fin": "2027-05-18", "siesa": "Soporte con volumen real"}, {"id": "f4", "nombre": "4. Salida en vivo y piloto en el Cedi Funza", "inicio": "2027-05-19", "fin": "2027-06-18", "siesa": "Acompañamiento en sitio"}, {"id": "f5", "nombre": "5. Despliegue al resto de Cedis (estimado)", "inicio": "2027-06-21", "fin": "2027-07-31", "siesa": "Plan de despliegue"}], "notas": [{"id": "n1", "fecha": "2026-11-26", "tipo": "Decisión", "titulo": "Facturación, devolución y nota crédito por factura e ítem", "detalle": "Reemplaza la definición de la hoja «Consideraciones» de los escenarios de Salesforce, que agrupaba el valor por pedido y recibía la devolución por cargue."}, {"id": "n2", "fecha": "2026-11-26", "tipo": "Nota", "titulo": "Documento técnico v1.0 enviado a SIESA para revisión", "detalle": "Preparado por Sandra Vanegas. SIESA debe confirmar por escrito cada requerimiento, sus tiempos y su plan de trabajo."}], "docs": [], "factura": [{"id": "i1", "sku": "PT176", "pacas": 10, "prod": 52000, "flete": 4500}, {"id": "i2", "sku": "PT204", "pacas": 5, "prod": 38000, "flete": 3200}, {"id": "i3", "sku": "PT310", "pacas": 8, "prod": 27000, "flete": 0}]};
